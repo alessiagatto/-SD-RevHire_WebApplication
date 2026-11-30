@@ -1,0 +1,18 @@
+package org.springframework.data.repository;
+
+import java.util.Optional;
+
+public interface CrudRepository<T, ID> extends Repository<T, ID> {
+    /*@ public behavior
+      @   requires entity != null;
+      @   assignable \everything;
+      @   ensures \result != null;
+      @*/
+    <S extends T> S save(S entity);
+
+    /*@ public normal_behavior
+      @   assignable \everything;
+      @   ensures \result != null;
+      @*/
+    Optional<T> findById(ID id);
+}

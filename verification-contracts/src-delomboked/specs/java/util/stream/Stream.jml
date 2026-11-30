@@ -1,0 +1,25 @@
+package java.util.stream;
+
+import java.util.List;
+import java.util.function.Function;
+
+public interface Stream<T> extends BaseStream<T, Stream<T>> {
+    /*@ public behavior
+      @   assignable \everything;
+      @   ensures \result != null;
+      @*/
+    List<T> toList();
+
+      /*@ public normal_behavior
+        @   requires mapper != null;
+        @   ensures \result != null;
+        @*/
+      <R> Stream<R> map(Function<? super T, ? extends R> mapper);
+
+      /*@ public normal_behavior
+        @   requires collector != null;
+        @   assignable \everything;
+        @   ensures \result != null;
+        @*/
+      <R, A> R collect(Collector<? super T, A, R> collector);
+}

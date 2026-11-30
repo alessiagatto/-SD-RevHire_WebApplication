@@ -15,6 +15,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 @Service
+/*@ non_null_by_default @*/
 @RequiredArgsConstructor
 public class JobServiceImpl implements JobService {
 
@@ -23,10 +24,21 @@ public class JobServiceImpl implements JobService {
     private final JobRepository jobRepository;
     private final EmployerProfileRepository employerRepository;
 
+    //@ private invariant jobRepository != null;
+    //@ private invariant employerRepository != null;
+
+    /*@ also
+      @ public behavior
+      @   requires job != null;
+      @   requires userId != null;
+      @   assignable \everything;
+      @   ensures \result != null;
+      @   signals_only RuntimeException;
+      @*/
     @Override
     @Transactional
     public Job createJob(Job job, Long userId) {
-        logger.info("Creating job: {} for userId: {}", job.getTitle(), userId);
+        logger.info("Creating job: {} for userId: {}", String.valueOf(job.getTitle()), userId);
 
         EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -> {
                     logger.error("Employer Profile not found for userId: {}", userId);
@@ -36,9 +48,12 @@ public class JobServiceImpl implements JobService {
         job.setEmployer(employer);
         job.setStatus("OPEN");
         job.setActive(true);
+        //@ assert job.getEmployer() == employer;
+        //@ assert job.getStatus().equals("OPEN");
+        //@ assert job.getActive() != null && job.getActive();
 
         Job savedJob = jobRepository.save(job);
-        logger.info("Job saved successfully with ID: {}", savedJob.getJobId());
+        logger.info("Job saved successfully with ID: {}", String.valueOf(savedJob.getJobId()));
         return savedJob;
     }
 
@@ -62,15 +77,16 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
-    public List<JobDTO> searchJobs(String title,
-                                   String location,
-                                   Integer experience,
-                                   String education,
-                                   Double minSalary,
-                                   Double maxSalary,
-                                   String jobType) {
+    public List<JobDTO> searchJobs(/*@ nullable @*/ String title,
+                                   /*@ nullable @*/ String location,
+                                   /*@ nullable @*/ Integer experience,
+                                   /*@ nullable @*/ String education,
+                                   /*@ nullable @*/ Double minSalary,
+                                   /*@ nullable @*/ Double maxSalary,
+                                   /*@ nullable @*/ String jobType) {
 
-        logger.info("Searching jobs with filters: title={}, location={}, experience={}", title, location, experience);
+        logger.info("Searching jobs with filters: title={}, location={}, experience={}",
+                String.valueOf(title), String.valueOf(location), String.valueOf(experience));
 
         return jobRepository.advancedSearch(
                         title,
@@ -95,6 +111,12 @@ public class JobServiceImpl implements JobService {
                 .toList();
     }
 
+    /*@ also
+      @ public behavior
+      @   requires jobId != null;
+      @   assignable \everything;
+      @   signals_only RuntimeException;
+      @*/
     @Override
     public void closeJob(Long jobId) {
         logger.info("Closing job with ID: {}", jobId);
@@ -105,6 +127,9 @@ public class JobServiceImpl implements JobService {
                 });
 
         job.setStatus("CLOSED");
+        job.setActive(false);
+        //@ assert job.getStatus().equals("CLOSED");
+        //@ assert job.getActive() != null && !job.getActive();
         jobRepository.save(job);
         logger.info("Job closed successfully with ID: {}", jobId);
     }
@@ -148,7 +173,7 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
-    public List<JobDTO> getEmployerJobsSorted(Long userId, String sort) {
+    public List<JobDTO> getEmployerJobsSorted(Long userId, /*@ nullable @*/ String sort) {
         logger.info("Fetching employer jobs sorted by: {} for userId: {}", sort, userId);
 
         EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -> {

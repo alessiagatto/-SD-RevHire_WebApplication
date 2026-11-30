@@ -15,6 +15,7 @@ import com.RevHire.service.NotificationService;
 import com.RevHire.service.ApplicationService;
 
 @Service
+/*@ non_null_by_default @*/
 @RequiredArgsConstructor
 public class ApplicationServiceImpl implements ApplicationService {
 
@@ -29,8 +30,29 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final EmployerProfileRepository employerRepository;
     private final ResumeFileRepository resumeFileRepository;
 
+    //@ private invariant applicationRepository != null;
+    //@ private invariant applicationNoteRepository != null;
+    //@ private invariant jobRepository != null;
+    //@ private invariant seekerRepository != null;
+    //@ private invariant resumeRepository != null;
+    //@ private invariant notificationService != null;
+    //@ private invariant employerRepository != null;
+    //@ private invariant resumeFileRepository != null;
+
+    /*@ also
+      @ public behavior
+      @   requires jobId != null;
+      @   requires userId != null;
+      @   requires resumeId != null;
+      @   assignable \everything;
+      @   ensures \result != null;
+      @   signals_only RuntimeException;
+      @   signals (RuntimeException e) true;
+      @*/
     @Override
-    public Application applyJob(Long jobId, Long userId, Long resumeId, Long fileId, String coverLetter){
+    public Application applyJob(Long jobId, Long userId, Long resumeId,
+                                /*@ nullable @*/ Long fileId,
+                                /*@ nullable @*/ String coverLetter){
         logger.info("Attempting to apply for jobId: {} by seekerId: {}", jobId, userId);
 
         if(applicationRepository.findByJobJobIdAndSeekerSeekerId(jobId, userId).isPresent()) {
@@ -51,17 +73,17 @@ public class ApplicationServiceImpl implements ApplicationService {
         Long seekerId=seeker.getSeekerId();
 
         Resume resume = resumeRepository.findBySeeker_SeekerId(seekerId).orElseThrow(() -> new RuntimeException("Resume not found"));
-        ResumeFile selectedFile = null;
+        /*@ nullable @*/ ResumeFile selectedFile = null;
 
         if (fileId != null) {
             selectedFile = resumeFileRepository.findById(fileId).orElseThrow(() -> new RuntimeException("Resume file not found"));
 
-            if (!selectedFile.getResume().getResumeId().equals(resume.getResumeId())) {
+            if (!java.util.Objects.equals(selectedFile.getResume().getResumeId(), resume.getResumeId())) {
                 throw new RuntimeException("File does not belong to this user");
             }
         }
 
-        if (!resume.getSeeker().getSeekerId().equals(seekerId)) {
+        if (!java.util.Objects.equals(resume.getSeeker().getSeekerId(), seekerId)) {
             logger.error("Resume {} does not belong to seeker {}", resumeId, seekerId);
             throw new RuntimeException("Invalid resume selected for this seeker");
         }
@@ -100,6 +122,13 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .toList();
     }
 
+    /*@ also
+      @ public behavior
+      @   requires applicationId != null;
+      @   requires reason != null;
+      @   assignable \everything;
+      @   signals_only RuntimeException;
+      @*/
     @Override
     public void withdrawApplication(Long applicationId, String reason) {
         logger.info("Withdraw request received for applicationId: {}", applicationId);
@@ -111,6 +140,8 @@ public class ApplicationServiceImpl implements ApplicationService {
 
         app.setStatus("WITHDRAWN");
         app.setWithdrawReason(reason);
+        //@ assert app.getStatus().equals("WITHDRAWN");
+        //@ assert app.getWithdrawReason() == reason;
 
         applicationRepository.save(app);
 

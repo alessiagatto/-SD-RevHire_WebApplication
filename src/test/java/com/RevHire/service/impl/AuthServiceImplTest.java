@@ -24,6 +24,7 @@ class AuthServiceImplTest {
     @BeforeEach void setUp() {
         user=new User(); user.setUserId(1L); user.setEmail("candidate@example.test");
         user.setPasswordHash("PlainPassword"); user.setSecurityAnswerHash("synthetic-answer");
+        lenient().when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test void registerSuccessDuplicateAndEncoding() {
@@ -63,8 +64,9 @@ class AuthServiceImplTest {
 
     @Test void resetPasswordSuccessWrongAnswerAndMissing() {
         when(userRepository.findByEmail("candidate@example.test")).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode("NewPassword")).thenReturn("$2a$new-password");
         assertEquals("Password updated successfully",service.resetPassword("candidate@example.test","synthetic-answer","NewPassword"));
-        assertEquals("NewPassword",user.getPasswordHash()); verify(userRepository).save(user);
+        assertEquals("$2a$new-password",user.getPasswordHash()); verify(userRepository).save(user);
         assertThrows(RuntimeException.class,()->service.resetPassword("candidate@example.test","wrong","NewPassword"));
         when(userRepository.findByEmail("missing@example.test")).thenReturn(Optional.empty());
         assertEquals("User not found",assertThrows(RuntimeException.class,()->service.resetPassword("missing@example.test","x","y")).getMessage());
@@ -72,11 +74,25 @@ class AuthServiceImplTest {
 
     @Test void updatePasswordSuccessWrongAndMissing() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode("NewPassword")).thenReturn("$2b$new-password");
         service.updatePassword(1L,"PlainPassword","NewPassword");
-        assertEquals("NewPassword",user.getPasswordHash()); verify(userRepository).save(user);
+        assertEquals("$2b$new-password",user.getPasswordHash()); verify(userRepository).save(user);
         assertEquals("The current password you entered is incorrect",assertThrows(RuntimeException.class,()->service.updatePassword(1L,"Wrong","New")).getMessage());
         when(userRepository.findById(2L)).thenReturn(Optional.empty());
         assertEquals("User session expired or user not found",assertThrows(RuntimeException.class,()->service.updatePassword(2L,"x","y")).getMessage());
+    }
+
+    @Test void updatePasswordAcceptsBcryptCurrentPassword() {
+        user.setPasswordHash("$2a$existing-password");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("PlainPassword", "$2a$existing-password")).thenReturn(true);
+        when(passwordEncoder.encode("NewPassword")).thenReturn("$2b$replacement-password");
+
+        service.updatePassword(1L, "PlainPassword", "NewPassword");
+
+        assertEquals("$2b$replacement-password", user.getPasswordHash());
+        verify(passwordEncoder).matches("PlainPassword", "$2a$existing-password");
+        verify(userRepository).save(user);
     }
 
     @Test void deleteUserSuccessAndMissing() {

@@ -42,6 +42,8 @@ class ApplicationServiceImplTest {
         resume = new Resume(); resume.setResumeId(50L); resume.setSeeker(seeker);
         application = new Application(); application.setApplicationId(60L); application.setJob(job); application.setSeeker(seeker); application.setResume(resume);
         application.setStatus("APPLIED"); application.setAppliedDate(LocalDateTime.of(2025,1,1,10,0));
+        lenient().when(applicationRepository.save(any(Application.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        lenient().when(applicationNoteRepository.save(any(ApplicationNote.class))).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     private void stubValidApply() {

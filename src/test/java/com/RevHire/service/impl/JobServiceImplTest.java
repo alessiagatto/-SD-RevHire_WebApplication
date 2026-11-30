@@ -40,6 +40,7 @@ class JobServiceImplTest {
         job.setStatus("OPEN");
         job.setActive(true);
         job.setEmployer(employer);
+        lenient().when(jobRepository.save(any(Job.class))).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test void createJobSetsDefaults() {

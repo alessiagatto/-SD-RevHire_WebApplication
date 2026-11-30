@@ -11,6 +11,7 @@ import com.RevHire.repository.UserRepository;
 import com.RevHire.service.AuthService;
 
 @Service
+/*@ non_null_by_default @*/
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
@@ -18,6 +19,9 @@ public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+
+    //@ private invariant userRepository != null;
+    //@ private invariant passwordEncoder != null;
 
     public User registerUser(User user) {
         logger.info("Attempting to register user with email: {}", user.getEmail());
@@ -71,6 +75,16 @@ public class AuthServiceImpl implements AuthService {
         throw new RuntimeException("Invalid credentials");
     }
 
+    /*@ also
+      @ public behavior
+      @   requires email != null;
+      @   requires securityAnswer != null;
+      @   requires newPassword != null;
+      @   assignable \everything;
+      @   ensures \result != null;
+      @   ensures \result.equals("Password updated successfully");
+      @   signals_only RuntimeException;
+      @*/
     @Override
     public String resetPassword(String email, String securityAnswer, String newPassword) {
         logger.info("Password reset attempt for email: {}", email);
@@ -81,7 +95,8 @@ public class AuthServiceImpl implements AuthService {
                 });
 
         if(user.getSecurityAnswerHash().equals(securityAnswer)) {
-            user.setPasswordHash(newPassword);
+            user.setPasswordHash(passwordEncoder.encode(newPassword));
+            //@ assert user.getPasswordHash() != null && !user.getPasswordHash().equals(newPassword);
             userRepository.save(user);
             logger.info("Password reset successful for user: {}", email);
             return "Password updated successfully";
@@ -91,6 +106,14 @@ public class AuthServiceImpl implements AuthService {
         throw new RuntimeException("Security answer incorrect");
     }
 
+    /*@ also
+      @ public behavior
+      @   requires userId != null;
+      @   requires currentPassword != null;
+      @   requires newPassword != null;
+      @   assignable \everything;
+      @   signals_only RuntimeException;
+      @*/
     @Override
     public void updatePassword(Long userId, String currentPassword, String newPassword) {
         logger.info("Password update requested for userId: {}", userId);
@@ -100,12 +123,18 @@ public class AuthServiceImpl implements AuthService {
                     return new RuntimeException("User session expired or user not found");
                 });
 
-        if (!user.getPasswordHash().equals(currentPassword)) {
+        String storedPassword = user.getPasswordHash();
+        boolean currentPasswordMatches =
+                storedPassword.startsWith("$2a") || storedPassword.startsWith("$2b") || storedPassword.startsWith("$2y")
+                        ? passwordEncoder.matches(currentPassword, storedPassword)
+                        : storedPassword.equals(currentPassword);
+        if (!currentPasswordMatches) {
             logger.warn("Password update failed - Incorrect current password for userId: {}", userId);
             throw new RuntimeException("The current password you entered is incorrect");
         }
 
-        user.setPasswordHash(newPassword);
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        //@ assert user.getPasswordHash() != null && !user.getPasswordHash().equals(newPassword);
         userRepository.save(user);
         logger.info("Password updated successfully for userId: {}", userId);
     }
