@@ -39,14 +39,14 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
 
         Job job = jobRepository.findById(jobId).orElseThrow(() -> {
-                    logger.error("Job not found with id: {}", jobId);
-                    return new RuntimeException("Job not found with id: " + jobId);
-                });
+            logger.error("Job not found with id: {}", jobId);
+            return new RuntimeException("Job not found with id: " + jobId);
+        });
 
         JobSeekerProfile seeker = seekerRepository.findByUserUserId(userId).orElseThrow(() -> {
-                    logger.error("Seeker not found with id: {}", userId);
-                    return new RuntimeException("Seeker not found with id: " + userId);
-                });
+            logger.error("Seeker not found with id: {}", userId);
+            return new RuntimeException("Seeker not found with id: " + userId);
+        });
 
         Long seekerId=seeker.getSeekerId();
 
@@ -87,17 +87,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     public List<ApplicationResponseDTO> getApplicationsBySeeker(Long seekerId) {
         logger.info("Fetching applications for userId: {}", seekerId);
 
-        return applicationRepository.findBySeekerSeekerId(seekerId)
-                .stream()
-                .map(app -> new ApplicationResponseDTO(
-                        app.getApplicationId(),
-                        app.getSeeker().getFullName(),
-                        app.getSeeker().getUser().getEmail(),
-                        app.getJob().getTitle(),
-                        app.getStatus(),
-                        app.getAppliedDate()
-                ))
-                .toList();
+        return applicationRepository.findSeekerApplicationDTOs(seekerId);
     }
 
     @Override
@@ -105,9 +95,9 @@ public class ApplicationServiceImpl implements ApplicationService {
         logger.info("Withdraw request received for applicationId: {}", applicationId);
 
         Application app = applicationRepository.findById(applicationId).orElseThrow(() -> {
-                    logger.error("Application not found with id: {}", applicationId);
-                    return new RuntimeException("Application not found");
-                });
+            logger.error("Application not found with id: {}", applicationId);
+            return new RuntimeException("Application not found");
+        });
 
         app.setStatus("WITHDRAWN");
         app.setWithdrawReason(reason);
@@ -122,9 +112,9 @@ public class ApplicationServiceImpl implements ApplicationService {
         logger.info("Updating status for applicationId: {} to {}", applicationId, status);
 
         Application app = applicationRepository.findById(applicationId).orElseThrow(() -> {
-                    logger.error("Application not found with id: {}", applicationId);
-                    return new RuntimeException("Application not found");
-                });
+            logger.error("Application not found with id: {}", applicationId);
+            return new RuntimeException("Application not found");
+        });
 
         List<String> validStatuses = List.of("APPLIED", "UNDER_REVIEW", "SHORTLISTED", "REJECTED", "WITHDRAWN");
 
@@ -170,25 +160,12 @@ public class ApplicationServiceImpl implements ApplicationService {
         logger.info("Fetching applications for employer userId: {}", userId);
 
         EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -> {
-                    String msg = "Employer profile not found for userId: " + userId;
-                    logger.error(msg);
-                    return new RuntimeException(msg);
-                });
+            String msg = "Employer profile not found for userId: " + userId;
+            logger.error(msg);
+            return new RuntimeException(msg);
+        });
 
-        return applicationRepository
-                .findByJobEmployerEmployerId(employer.getEmployerId())
-                .stream()
-                .map(app -> new EmployerApplicationDTO(
-                        app.getApplicationId(),
-                        app.getJob().getTitle(),
-                        app.getJob().getJobId(),
-                        app.getSeeker().getFullName(),
-                        app.getSeeker().getUser().getEmail(),
-                        app.getStatus(),
-                        app.getAppliedDate(),
-                        app.getResume() != null ? app.getResume().getResumeId() : null
-                ))
-                .toList();
+        return applicationRepository.findEmployerApplicationDTOs(employer.getEmployerId());
     }
 
     @Override
@@ -196,14 +173,14 @@ public class ApplicationServiceImpl implements ApplicationService {
         logger.info("Adding employer note for applicationId: {}", applicationId);
 
         Application application = applicationRepository.findById(applicationId).orElseThrow(() -> {
-                    logger.error("Application not found with id: {}", applicationId);
-                    return new RuntimeException("Application not found");
-                });
+            logger.error("Application not found with id: {}", applicationId);
+            return new RuntimeException("Application not found");
+        });
 
         EmployerProfile employer = employerRepository.findById(employerId).orElseThrow(() -> {
-                    logger.error("Employer not found with id: {}", employerId);
-                    return new RuntimeException("Employer not found");
-                });
+            logger.error("Employer not found with id: {}", employerId);
+            return new RuntimeException("Employer not found");
+        });
 
         ApplicationNote note = new ApplicationNote();
         note.setApplication(application);

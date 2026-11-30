@@ -42,6 +42,10 @@ class JobServiceImplTest {
         job.setEmployer(employer);
     }
 
+    private JobDTO sampleDto() {
+        return new JobDTO(100L, "Developer", "Remote", null, null, "FULL_TIME", "OPEN", "Example Corp");
+    }
+
     @Test void createJobSetsDefaults() {
         when(employerRepository.findByUserUserId(1L)).thenReturn(Optional.of(employer));
         when(jobRepository.save(any(Job.class))).thenAnswer(i -> i.getArgument(0));
@@ -61,20 +65,25 @@ class JobServiceImplTest {
         assertThrows(RuntimeException.class, () -> jobService.createJob(job, 1L));
     }
 
+    // Aggiornato: getAllOpenJobs ora usa la proiezione diretta sui DTO
     @Test void getAllOpenJobsMapsDtosAndEmpty() {
-        when(jobRepository.findByStatus("OPEN")).thenReturn(List.of(job));
+        when(jobRepository.findJobDtosByStatus("OPEN")).thenReturn(List.of(sampleDto()));
         List<JobDTO> result = jobService.getAllOpenJobs();
         assertEquals(1, result.size());
         assertEquals("Developer", result.get(0).getTitle());
-        when(jobRepository.findByStatus("OPEN")).thenReturn(List.of());
+        assertEquals("Example Corp", result.get(0).getCompanyName());
+        when(jobRepository.findJobDtosByStatus("OPEN")).thenReturn(List.of());
         assertTrue(jobService.getAllOpenJobs().isEmpty());
     }
 
+    // Aggiornato: searchJobs ora usa advancedSearchDtos
     @Test void searchJobsPassesFiltersAndMapsDtos() {
-        when(jobRepository.advancedSearch("Dev", "Remote", 2, "Degree", 40.0, 80.0, "FULL_TIME"))
-                .thenReturn(List.of(job));
+        when(jobRepository.advancedSearchDtos("Dev", "Remote", 2, "Degree", 40.0, 80.0, "FULL_TIME"))
+                .thenReturn(List.of(sampleDto()));
         List<JobDTO> result = jobService.searchJobs("Dev", "Remote", 2, "Degree", 40.0, 80.0, "FULL_TIME");
         assertEquals(1, result.size());
+        assertEquals("Developer", result.get(0).getTitle());
+        verify(jobRepository).advancedSearchDtos("Dev", "Remote", 2, "Degree", 40.0, 80.0, "FULL_TIME");
     }
 
     @Test void closeJobSuccessAndMissing() {

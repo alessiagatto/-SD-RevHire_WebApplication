@@ -100,11 +100,14 @@ class ApplicationServiceImplTest {
         assertThrows(RuntimeException.class, () -> service.applyJob(100L,30L,50L,null,""));
     }
 
+    // Aggiornato: getApplicationsBySeeker ora usa la query che restituisce direttamente il DTO
     @Test void seekerAndJobMappingsAndEmpty() {
-        when(applicationRepository.findBySeekerSeekerId(40L)).thenReturn(List.of(application));
-        List<ApplicationResponseDTO> seeker = service.getApplicationsBySeeker(40L);
-        assertEquals("Candidate", seeker.get(0).getApplicantName());
-        when(applicationRepository.findBySeekerSeekerId(40L)).thenReturn(List.of());
+        ApplicationResponseDTO dto = new ApplicationResponseDTO(60L, "Candidate", "candidate@example.test",
+                "Developer", "APPLIED", LocalDateTime.of(2025,1,1,10,0));
+        when(applicationRepository.findSeekerApplicationDTOs(40L)).thenReturn(List.of(dto));
+        List<ApplicationResponseDTO> seekerApps = service.getApplicationsBySeeker(40L);
+        assertEquals("Candidate", seekerApps.get(0).getApplicantName());
+        when(applicationRepository.findSeekerApplicationDTOs(40L)).thenReturn(List.of());
         assertTrue(service.getApplicationsBySeeker(40L).isEmpty());
         when(applicationRepository.findByJobJobId(100L)).thenReturn(List.of(application));
         assertEquals(60L, service.getApplicationsByJob(100L).get(0).getId());
@@ -149,13 +152,15 @@ class ApplicationServiceImplTest {
         assertEquals("Invalid status value", assertThrows(RuntimeException.class, () -> service.updateStatus(60L,"INVALID")).getMessage());
     }
 
+    // Aggiornato: getApplicationsByEmployer ora usa la query che restituisce direttamente il DTO
     @Test void employerMappingAndErrors() {
+        EmployerApplicationDTO expected = new EmployerApplicationDTO(60L, "Developer", 100L, "Candidate",
+                "candidate@example.test", "APPLIED", LocalDateTime.of(2025,1,1,10,0), 50L);
         when(employerRepository.findByUserUserId(20L)).thenReturn(Optional.of(employer));
-        when(applicationRepository.findByJobEmployerEmployerId(10L)).thenReturn(List.of(application));
+        when(applicationRepository.findEmployerApplicationDTOs(10L)).thenReturn(List.of(expected));
         EmployerApplicationDTO dto = service.getApplicationsByEmployer(20L).get(0);
         assertEquals(60L,dto.getApplicationId()); assertEquals(50L,dto.getResumeId());
-        application.setResume(null);
-        assertNull(service.getApplicationsByEmployer(20L).get(0).getResumeId());
+        verify(applicationRepository).findEmployerApplicationDTOs(10L);
         when(employerRepository.findByUserUserId(21L)).thenReturn(Optional.empty());
         assertThrows(RuntimeException.class, () -> service.getApplicationsByEmployer(21L));
     }
