@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="it"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JobServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RevHire_WebApplication</a> &gt; <a href="index.source.html" class="el_package">com.RevHire.service.impl</a> &gt; <span class="el_source">JobServiceImpl.java</span></div><h1>JobServiceImpl.java</h1><pre class="source lang-java linenums">package com.RevHire.service.impl;
+
+import java.util.List;
+import java.util.stream.Collectors;
+import com.RevHire.entity.Job;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import com.RevHire.dto.JobDTO;
+import com.RevHire.repository.JobRepository;
+import com.RevHire.service.JobService;
+import com.RevHire.repository.EmployerProfileRepository;
+import com.RevHire.entity.EmployerProfile;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+@Service
+<span class="fc" id="L18">@RequiredArgsConstructor</span>
+public class JobServiceImpl implements JobService {
+
+<span class="fc" id="L21">    private static final Logger logger = LogManager.getLogger(JobServiceImpl.class);</span>
+
+    private final JobRepository jobRepository;
+    private final EmployerProfileRepository employerRepository;
+
+    @Override
+    @Transactional
+    public Job createJob(Job job, Long userId) {
+<span class="nc" id="L29">        logger.info(&quot;Creating job: {} for userId: {}&quot;, job.getTitle(), userId);</span>
+
+<span class="nc" id="L31">        EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -&gt; {</span>
+<span class="nc" id="L32">                    logger.error(&quot;Employer Profile not found for userId: {}&quot;, userId);</span>
+<span class="nc" id="L33">                    return new RuntimeException(&quot;Employer Profile not found&quot;);</span>
+                });
+
+<span class="nc" id="L36">        job.setEmployer(employer);</span>
+<span class="nc" id="L37">        job.setStatus(&quot;OPEN&quot;);</span>
+<span class="nc" id="L38">        job.setActive(true);</span>
+
+<span class="nc" id="L40">        Job savedJob = jobRepository.save(job);</span>
+<span class="nc" id="L41">        logger.info(&quot;Job saved successfully with ID: {}&quot;, savedJob.getJobId());</span>
+<span class="nc" id="L42">        return savedJob;</span>
+    }
+
+    @Override
+    public List&lt;JobDTO&gt; getAllOpenJobs() {
+<span class="nc" id="L47">        logger.info(&quot;Fetching all OPEN jobs&quot;);</span>
+
+<span class="nc" id="L49">        return jobRepository.findByStatus(&quot;OPEN&quot;)</span>
+<span class="nc" id="L50">                .stream()</span>
+<span class="nc" id="L51">                .map(job -&gt; new JobDTO(</span>
+<span class="nc" id="L52">                        job.getJobId(),</span>
+<span class="nc" id="L53">                        job.getTitle(),</span>
+<span class="nc" id="L54">                        job.getLocation(),</span>
+<span class="nc" id="L55">                        job.getSalaryMin(),</span>
+<span class="nc" id="L56">                        job.getSalaryMax(),</span>
+<span class="nc" id="L57">                        job.getJobType(),</span>
+<span class="nc" id="L58">                        job.getStatus(),</span>
+<span class="nc" id="L59">                        job.getEmployer().getCompanyName()</span>
+                ))
+<span class="nc" id="L61">                .collect(Collectors.toList());</span>
+    }
+
+    @Override
+    public List&lt;JobDTO&gt; searchJobs(String title,
+                                   String location,
+                                   Integer experience,
+                                   String education,
+                                   Double minSalary,
+                                   Double maxSalary,
+                                   String jobType) {
+
+<span class="fc" id="L73">        logger.info(&quot;Searching jobs with filters: title={}, location={}, experience={}&quot;, title, location, experience);</span>
+
+<span class="fc" id="L75">        return jobRepository.advancedSearch(</span>
+                        title,
+                        location,
+                        experience,
+                        education,
+                        minSalary,
+                        maxSalary,
+                        jobType
+                )
+<span class="fc" id="L84">                .stream()</span>
+<span class="fc" id="L85">                .map(job -&gt; new JobDTO(</span>
+<span class="fc" id="L86">                        job.getJobId(),</span>
+<span class="fc" id="L87">                        job.getTitle(),</span>
+<span class="fc" id="L88">                        job.getLocation(),</span>
+<span class="fc" id="L89">                        job.getSalaryMin(),</span>
+<span class="fc" id="L90">                        job.getSalaryMax(),</span>
+<span class="fc" id="L91">                        job.getJobType(),</span>
+<span class="fc" id="L92">                        job.getStatus(),</span>
+<span class="fc" id="L93">                        job.getEmployer().getCompanyName()</span>
+                ))
+<span class="fc" id="L95">                .toList();</span>
+    }
+
+    @Override
+    public void closeJob(Long jobId) {
+<span class="fc" id="L100">        logger.info(&quot;Closing job with ID: {}&quot;, jobId);</span>
+
+<span class="nc" id="L102">        Job job = jobRepository.findById(jobId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L103">                    logger.error(&quot;Job not found with ID: {}&quot;, jobId);</span>
+<span class="fc" id="L104">                    return new RuntimeException(&quot;Job not found&quot;);</span>
+                });
+
+<span class="nc" id="L107">        job.setStatus(&quot;CLOSED&quot;);</span>
+<span class="nc" id="L108">        jobRepository.save(job);</span>
+<span class="nc" id="L109">        logger.info(&quot;Job closed successfully with ID: {}&quot;, jobId);</span>
+<span class="nc" id="L110">    }</span>
+
+    @Override
+    @Transactional
+    public void deleteJob(Long jobId) {
+<span class="nc" id="L115">        logger.info(&quot;Deleting job with ID: {}&quot;, jobId);</span>
+
+<span class="nc" id="L117">        Job job = jobRepository.findById(jobId).orElseThrow(() -&gt; {</span>
+<span class="nc" id="L118">                    logger.error(&quot;Job not found while deleting with ID: {}&quot;, jobId);</span>
+<span class="nc" id="L119">                    return new RuntimeException(&quot;Job not found&quot;);</span>
+                });
+
+<span class="nc" id="L122">        jobRepository.delete(job);</span>
+<span class="nc" id="L123">        logger.info(&quot;Job deleted successfully with ID: {}&quot;, jobId);</span>
+<span class="nc" id="L124">    }</span>
+
+    @Override
+    public List&lt;JobDTO&gt; getJobsByUserId(Long userId) {
+<span class="nc" id="L128">        logger.info(&quot;Fetching jobs for userId: {}&quot;, userId);</span>
+
+<span class="nc" id="L130">        EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -&gt; {</span>
+<span class="nc" id="L131">                    logger.error(&quot;Employer Profile not found for userId: {}&quot;, userId);</span>
+<span class="nc" id="L132">                    return new RuntimeException(&quot;Employer Profile not found&quot;);</span>
+                });
+
+<span class="nc" id="L135">        return jobRepository.findByEmployerEmployerId(employer.getEmployerId())</span>
+<span class="nc" id="L136">                .stream()</span>
+<span class="nc" id="L137">                .map(job -&gt; new JobDTO(</span>
+<span class="nc" id="L138">                        job.getJobId(),</span>
+<span class="nc" id="L139">                        job.getTitle(),</span>
+<span class="nc" id="L140">                        job.getLocation(),</span>
+<span class="nc" id="L141">                        job.getSalaryMin(),</span>
+<span class="nc" id="L142">                        job.getSalaryMax(),</span>
+<span class="nc" id="L143">                        job.getJobType(),</span>
+<span class="nc" id="L144">                        job.getStatus(),</span>
+<span class="nc" id="L145">                        job.getEmployer().getCompanyName()</span>
+                ))
+<span class="nc" id="L147">                .toList();</span>
+    }
+
+    @Override
+    public List&lt;JobDTO&gt; getEmployerJobsSorted(Long userId, String sort) {
+<span class="fc" id="L152">        logger.info(&quot;Fetching employer jobs sorted by: {} for userId: {}&quot;, sort, userId);</span>
+
+<span class="fc" id="L154">        EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -&gt; {</span>
+<span class="nc" id="L155">                            logger.error(&quot;Employer Profile not found for userId: {}&quot;, userId);</span>
+<span class="nc" id="L156">                            return new RuntimeException(&quot;Employer Profile not found&quot;);</span>
+                        });
+
+        List&lt;Job&gt; jobs;
+
+<span class="pc bpc" id="L161" title="1 of 2 branches missed.">        if (&quot;name&quot;.equalsIgnoreCase(sort)) {</span>
+<span class="nc" id="L162">            jobs = jobRepository.findByEmployerEmployerIdOrderByTitleAsc(employer.getEmployerId());</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">        } else if (&quot;recent&quot;.equalsIgnoreCase(sort)) {</span>
+<span class="fc" id="L164">            jobs = jobRepository.findByEmployerEmployerIdOrderByJobIdDesc(employer.getEmployerId());</span>
+
+        } else {
+<span class="fc" id="L167">            jobs = jobRepository.findByEmployerEmployerId(employer.getEmployerId());</span>
+        }
+
+<span class="fc" id="L170">        return jobs.stream().map(job -&gt; new JobDTO(</span>
+<span class="fc" id="L171">                job.getJobId(),</span>
+<span class="fc" id="L172">                job.getTitle(),</span>
+<span class="fc" id="L173">                job.getLocation(),</span>
+<span class="fc" id="L174">                job.getSalaryMin(),</span>
+<span class="fc" id="L175">                job.getSalaryMax(),</span>
+<span class="fc" id="L176">                job.getJobType(),</span>
+<span class="fc" id="L177">                job.getStatus(),</span>
+<span class="fc" id="L178">                job.getEmployer().getCompanyName()</span>
+<span class="fc" id="L179">        )).toList();</span>
+    }
+
+    @Override
+    public JobDTO toggleJobStatus(Long jobId) {
+<span class="nc" id="L184">        logger.info(&quot;Toggling job status for jobId: {}&quot;, jobId);</span>
+
+<span class="nc" id="L186">        Job job = jobRepository.findById(jobId).orElseThrow(() -&gt; {</span>
+<span class="nc" id="L187">                    logger.error(&quot;Job not found with ID: {}&quot;, jobId);</span>
+<span class="nc" id="L188">                    return new RuntimeException(&quot;Job not found&quot;);</span>
+                });
+
+<span class="nc bnc" id="L191" title="All 2 branches missed.">        boolean newActiveState = !job.getActive();</span>
+<span class="nc" id="L192">        job.setActive(newActiveState);</span>
+<span class="nc bnc" id="L193" title="All 2 branches missed.">        job.setStatus(newActiveState ? &quot;OPEN&quot; : &quot;CLOSED&quot;);</span>
+<span class="nc" id="L194">        Job savedJob = jobRepository.save(job);</span>
+<span class="nc" id="L195">        logger.info(&quot;Job status toggled successfully for jobId: {}&quot;, jobId);</span>
+
+<span class="nc" id="L197">        return new JobDTO(</span>
+<span class="nc" id="L198">                savedJob.getJobId(),</span>
+<span class="nc" id="L199">                savedJob.getTitle(),</span>
+<span class="nc" id="L200">                savedJob.getLocation(),</span>
+<span class="nc" id="L201">                savedJob.getSalaryMin(),</span>
+<span class="nc" id="L202">                savedJob.getSalaryMax(),</span>
+<span class="nc" id="L203">                savedJob.getJobType(),</span>
+<span class="nc" id="L204">                savedJob.getStatus(),</span>
+<span class="nc" id="L205">                savedJob.getEmployer().getCompanyName()</span>
+        );
+    }
+
+    @Override
+    public JobDTO getJobById(Long jobId) {
+<span class="nc" id="L211">        logger.info(&quot;Fetching job details for jobId: {}&quot;, jobId);</span>
+
+<span class="nc" id="L213">        Job job = jobRepository.findById(jobId).orElseThrow(() -&gt; {</span>
+<span class="nc" id="L214">                    logger.error(&quot;Job not found with ID: {}&quot;, jobId);</span>
+<span class="nc" id="L215">                    return new RuntimeException(&quot;Job not found with ID: &quot; + jobId);</span>
+                });
+
+<span class="nc" id="L218">        return new JobDTO(</span>
+<span class="nc" id="L219">                job.getJobId(),</span>
+<span class="nc" id="L220">                job.getTitle(),</span>
+<span class="nc" id="L221">                job.getLocation(),</span>
+<span class="nc" id="L222">                job.getSalaryMin(),</span>
+<span class="nc" id="L223">                job.getSalaryMax(),</span>
+<span class="nc" id="L224">                job.getJobType(),</span>
+<span class="nc" id="L225">                job.getStatus(),</span>
+<span class="nc" id="L226">                job.getEmployer().getCompanyName()</span>
+        );
+    }
+
+    @Override
+    @Transactional
+    public JobDTO updateJob(Long jobId, Job updatedJob) {
+<span class="fc" id="L233">        logger.info(&quot;Updating job with ID: {}&quot;, jobId);</span>
+
+<span class="fc" id="L235">        Job existingJob = jobRepository.findById(jobId).orElseThrow(() -&gt; {</span>
+<span class="nc" id="L236">                    logger.error(&quot;Job not found for update with ID: {}&quot;, jobId);</span>
+<span class="nc" id="L237">                    return new RuntimeException(&quot;Job not found&quot;);</span>
+                });
+
+<span class="fc" id="L240">        existingJob.setTitle(updatedJob.getTitle());</span>
+<span class="fc" id="L241">        existingJob.setLocation(updatedJob.getLocation());</span>
+<span class="fc" id="L242">        existingJob.setJobType(updatedJob.getJobType());</span>
+<span class="fc" id="L243">        existingJob.setSalaryMin(updatedJob.getSalaryMin());</span>
+<span class="fc" id="L244">        existingJob.setSalaryMax(updatedJob.getSalaryMax());</span>
+<span class="fc" id="L245">        existingJob.setDescription(updatedJob.getDescription());</span>
+<span class="fc" id="L246">        existingJob.setExperienceRequired(updatedJob.getExperienceRequired());</span>
+<span class="fc" id="L247">        existingJob.setEducationRequired(updatedJob.getEducationRequired());</span>
+
+<span class="fc" id="L249">        Job savedJob = jobRepository.save(existingJob);</span>
+<span class="fc" id="L250">        logger.info(&quot;Job updated successfully with ID: {}&quot;, jobId);</span>
+
+<span class="fc" id="L252">        return new JobDTO(</span>
+<span class="fc" id="L253">                savedJob.getJobId(),</span>
+<span class="fc" id="L254">                savedJob.getTitle(),</span>
+<span class="fc" id="L255">                savedJob.getLocation(),</span>
+<span class="fc" id="L256">                savedJob.getSalaryMin(),</span>
+<span class="fc" id="L257">                savedJob.getSalaryMax(),</span>
+<span class="fc" id="L258">                savedJob.getJobType(),</span>
+<span class="fc" id="L259">                savedJob.getStatus(),</span>
+<span class="fc" id="L260">                savedJob.getEmployer().getCompanyName()</span>
+        );
+    }
+
+    @Override
+    public List&lt;JobDTO&gt; getRecommendedJobs(String skill) {
+<span class="nc" id="L266">        logger.info(&quot;Fetching recommended jobs for skill: {}&quot;, skill);</span>
+<span class="nc" id="L267">        List&lt;Job&gt; jobs = jobRepository.findRecommendedJobs(skill);</span>
+
+<span class="nc" id="L269">        return jobs.stream()</span>
+<span class="nc" id="L270">                .map(job -&gt; new JobDTO(</span>
+<span class="nc" id="L271">                        job.getJobId(),</span>
+<span class="nc" id="L272">                        job.getTitle(),</span>
+<span class="nc" id="L273">                        job.getLocation(),</span>
+<span class="nc" id="L274">                        job.getSalaryMin(),</span>
+<span class="nc" id="L275">                        job.getSalaryMax(),</span>
+<span class="nc" id="L276">                        job.getJobType(),</span>
+<span class="nc" id="L277">                        job.getStatus(),</span>
+<span class="nc" id="L278">                        job.getEmployer().getCompanyName()</span>
+                ))
+<span class="nc" id="L280">                .toList();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

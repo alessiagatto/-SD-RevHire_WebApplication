@@ -8,8 +8,8 @@ Questo documento descrive la configurazione di **PITest**, l'analisi dei mutanti
 
 Per verificare l'effettiva capacità dei test unitari di rilevare regressioni nel codice applicativo, è stato integrato nel `pom.xml` il plugin **`pitest-maven`** (con supporto JUnit 5 tramite `pitest-junit5-plugin`):
 
-- **Perimetro di analisi (`targetClasses` e `targetTests`):** Coerentemente con la strategia *Risk-Based* adottata per la coverage, l'analisi di mutazione è stata circoscritta esclusivamente alle implementazioni dei servizi applicativi (`com.RevHire.service.impl.*`) e alle rispettive classi di test (`com.RevHire.service.impl.*Test`). In questo modo si evita di generare mutanti su classi strutturali prive di logica decisionale (`entity`, `dto`, `repository` JPA) e si mantengono rapidi i tempi di esecuzione.
-- **Operatori di mutazione:** È stato utilizzato il set predefinito (`DEFAULTS`), che introduce modifiche mirate sul bytecode quali inversione dei rami condizionali (`NegateConditionalsMutator`), rimozione di chiamate a metodi `void` (`VoidMethodCallMutator`), alterazione dei valori di ritorno (`NullReturnValsMutator`, `PrimitiveReturnsMutator`) e modifiche ai confini relazionali (`ConditionalsBoundaryMutator`).
+- **Perimetro di analisi (`targetClasses` e `targetTests`):** L'analisi di mutazione è stata circoscritta esclusivamente alle implementazioni dei servizi applicativi (`com.RevHire.service.impl.*`) e alle rispettive classi di test (`com.RevHire.service.impl.*Test`) per mantenere la stessa strategia adottata per la coverage. In questo modo si evita di generare mutanti su classi strutturali prive di logica decisionale (`entity`, `dto`, `repository` JPA) e si mantengono rapidi i tempi di esecuzione.
+- **Operatori di mutazione:** È stato scelto di mantenere il set predefinito (`DEFAULTS`), che introduce modifiche mirate sul bytecode quali inversione dei rami condizionali (`NegateConditionalsMutator`), rimozione di chiamate a metodi `void` (`VoidMethodCallMutator`), alterazione dei valori di ritorno (`NullReturnValsMutator`, `PrimitiveReturnsMutator`) e modifiche ai confini relazionali (`ConditionalsBoundaryMutator`).
 - **Quality Gate (`mutationThreshold`):** La soglia minima di *mutation score* è stata configurata al **75%**, bloccando la build Maven (`exit code 1`) qualora la percentuale di mutanti uccisi risulti inferiore.
 
 ---
@@ -26,6 +26,8 @@ L'esecuzione di PITest sulle sette classi di servizio ha evidenziato un'evoluzio
 - **Interventi effettuati ad alto livello:** Sono state rafforzate le cinque classi di test dei servizi principali e adeguati i relativi rami applicativi, introducendo verifiche puntuali sugli oggetti salvati tramite `ArgumentCaptor` e asserzioni sui singoli campi, controlli espliciti sui messaggi delle eccezioni e copertura dei rami alternativi e di ordinamento.
 - **Risultato finale:** Con l'esecuzione mirata dei **44 test aggiornati** (tutti superati), PITest registra **207 mutanti uccisi su 276** (69 sopravvissuti), raggiungendo esattamente il **mutation score del 75,0%** e superando il quality gate configurato.
 
+
+- **I risultati dettagliati** sono disponibili sia per l'analisi [before](documentation/mutazione/pit-reports-before/index.html) che per quella [after](documentation/mutazione/pit-reports-after/index.html).
 ---
 
 ## 3. Piano di mantenimento del Mutation Testing

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="it"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EmployerController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RevHire_WebApplication</a> &gt; <a href="index.source.html" class="el_package">com.RevHire.controller</a> &gt; <span class="el_source">EmployerController.java</span></div><h1>EmployerController.java</h1><pre class="source lang-java linenums">package com.RevHire.controller;
+
+import com.RevHire.dto.EmployerDashboardDTO;
+import com.RevHire.dto.EmployerProfileDTO;
+import com.RevHire.entity.User;
+import com.RevHire.service.EmployerService;
+import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
+@Controller
+@RequestMapping(&quot;/employer&quot;)
+<span class="fc" id="L20">@RequiredArgsConstructor</span>
+public class EmployerController {
+
+<span class="fc" id="L23">    private static final Logger logger = LogManager.getLogger(EmployerController.class);</span>
+
+    private final EmployerService employerService;
+
+    //mwthod to create ir update profile
+    @PostMapping(&quot;/profile/{userId}&quot;)
+    public ResponseEntity&lt;?&gt; createOrUpdateProfile(@PathVariable Long userId, @RequestBody EmployerProfileDTO dto) {
+<span class="fc" id="L30">        logger.info(&quot;Request received to create/update employer profile for userId: {}&quot;, userId);</span>
+
+<span class="fc" id="L32">        EmployerProfileDTO updatedDto = employerService.createOrUpdateProfile(userId, dto);</span>
+
+<span class="fc" id="L34">        logger.info(&quot;Employer profile updated successfully for userId: {}&quot;, userId);</span>
+<span class="fc" id="L35">        return ResponseEntity.ok(updatedDto);</span>
+    }
+
+    @GetMapping(&quot;/profile/edit&quot;)
+    public String showEditProfilePage(HttpSession session, Model model) {
+<span class="fc" id="L40">        logger.info(&quot;Opening employer profile edit page&quot;);</span>
+
+<span class="fc" id="L42">        User user = (User) session.getAttribute(&quot;loggedInUser&quot;);</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (user == null) {</span>
+<span class="fc" id="L44">            logger.warn(&quot;Unauthorized access to edit profile page&quot;);</span>
+<span class="fc" id="L45">            return &quot;redirect:/auth/login&quot;;</span>
+        }
+
+<span class="fc" id="L48">        EmployerProfileDTO profile = employerService.getProfile(user.getUserId());</span>
+
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">        model.addAttribute(&quot;profile&quot;, profile != null ? profile : new EmployerProfileDTO());</span>
+<span class="fc" id="L51">        model.addAttribute(&quot;userId&quot;, user.getUserId());</span>
+
+<span class="fc" id="L53">        logger.info(&quot;Employer profile edit page loaded for userId: {}&quot;, user.getUserId());</span>
+<span class="fc" id="L54">        return &quot;employer/edit-company-profile&quot;;</span>
+    }
+
+    @GetMapping(&quot;/profile&quot;)
+    public String viewProfilePage(HttpSession session, Model model) {
+<span class="fc" id="L59">        logger.info(&quot;Opening employer company profile page&quot;);</span>
+
+<span class="fc" id="L61">        User user = (User) session.getAttribute(&quot;loggedInUser&quot;);</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (user == null) {</span>
+<span class="fc" id="L63">            logger.warn(&quot;Unauthorized access to company profile page&quot;);</span>
+<span class="fc" id="L64">            return &quot;redirect:/auth/login&quot;;</span>
+        }
+
+<span class="fc" id="L67">        EmployerProfileDTO profile = employerService.getProfile(user.getUserId());</span>
+<span class="fc" id="L68">        model.addAttribute(&quot;profile&quot;, profile);</span>
+<span class="fc" id="L69">        logger.info(&quot;Employer profile fetched successfully for userId: {}&quot;, user.getUserId());</span>
+
+<span class="fc" id="L71">        return &quot;employer/company-profile&quot;;</span>
+    }
+
+    @GetMapping(&quot;/dashboard/{employerId}&quot;)
+    public String showDashboard(@PathVariable Long employerId, Model model) {
+<span class="fc" id="L76">        logger.info(&quot;Fetching dashboard data for employerId: {}&quot;, employerId);</span>
+<span class="fc" id="L77">        EmployerDashboardDTO dashboard = employerService.getDashboard(employerId);</span>
+
+<span class="fc" id="L79">        model.addAttribute(&quot;dashboard&quot;, dashboard);</span>
+<span class="fc" id="L80">        logger.info(&quot;Employer dashboard loaded successfully for employerId: {}&quot;, employerId);</span>
+
+<span class="fc" id="L82">        return &quot;employer/dashboard&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

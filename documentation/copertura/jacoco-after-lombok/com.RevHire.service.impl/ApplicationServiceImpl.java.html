@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="it"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApplicationServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RevHire_WebApplication</a> &gt; <a href="index.source.html" class="el_package">com.RevHire.service.impl</a> &gt; <span class="el_source">ApplicationServiceImpl.java</span></div><h1>ApplicationServiceImpl.java</h1><pre class="source lang-java linenums">package com.RevHire.service.impl;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import com.RevHire.dto.ApplicationResponseDTO;
+import com.RevHire.dto.EmployerApplicationDTO;
+import com.RevHire.entity.*;
+import com.RevHire.repository.*;
+import lombok.RequiredArgsConstructor;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.springframework.stereotype.Service;
+import com.RevHire.service.NotificationService;
+import com.RevHire.service.ApplicationService;
+
+@Service
+/*@ non_null_by_default @*/
+@RequiredArgsConstructor
+public class ApplicationServiceImpl implements ApplicationService {
+
+<span class="fc" id="L22">    private static final Logger logger = LogManager.getLogger(ApplicationServiceImpl.class);</span>
+
+    private final ApplicationRepository applicationRepository;
+    private final ApplicationNoteRepository applicationNoteRepository;
+    private final JobRepository jobRepository;
+    private final JobSeekerProfileRepository seekerRepository;
+    private final ResumeRepository resumeRepository;
+    private final NotificationService notificationService;
+    private final EmployerProfileRepository employerRepository;
+    private final ResumeFileRepository resumeFileRepository;
+
+    //@ private invariant applicationRepository != null;
+    //@ private invariant applicationNoteRepository != null;
+    //@ private invariant jobRepository != null;
+    //@ private invariant seekerRepository != null;
+    //@ private invariant resumeRepository != null;
+    //@ private invariant notificationService != null;
+    //@ private invariant employerRepository != null;
+    //@ private invariant resumeFileRepository != null;
+
+    /*@ also
+      @ public behavior
+      @   requires jobId != null;
+      @   requires userId != null;
+      @   requires resumeId != null;
+      @   assignable \everything;
+      @   ensures \result != null;
+      @   signals_only RuntimeException;
+      @   signals (RuntimeException e) true;
+      @*/
+    @Override
+    public Application applyJob(Long jobId, Long userId, Long resumeId,
+                                /*@ nullable @*/ Long fileId,
+                                /*@ nullable @*/ String coverLetter){
+<span class="fc" id="L56">        logger.info(&quot;Attempting to apply for jobId: {} by seekerId: {}&quot;, jobId, userId);</span>
+
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if(applicationRepository.findByJobJobIdAndSeekerSeekerId(jobId, userId).isPresent()) {</span>
+<span class="fc" id="L59">            logger.warn(&quot;Seeker {} already applied for job {}&quot;, userId, jobId);</span>
+<span class="fc" id="L60">            throw new RuntimeException(&quot;Already applied for this job&quot;);</span>
+        }
+
+<span class="fc" id="L63">        Job job = jobRepository.findById(jobId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L64">                    logger.error(&quot;Job not found with id: {}&quot;, jobId);</span>
+<span class="fc" id="L65">                    return new RuntimeException(&quot;Job not found with id: &quot; + jobId);</span>
+                });
+
+<span class="fc" id="L68">        JobSeekerProfile seeker = seekerRepository.findByUserUserId(userId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L69">                    logger.error(&quot;Seeker not found with id: {}&quot;, userId);</span>
+<span class="fc" id="L70">                    return new RuntimeException(&quot;Seeker not found with id: &quot; + userId);</span>
+                });
+
+<span class="fc" id="L73">        Long seekerId=seeker.getSeekerId();</span>
+
+<span class="fc" id="L75">        Resume resume = resumeRepository.findBySeeker_SeekerId(seekerId).orElseThrow(() -&gt; new RuntimeException(&quot;Resume not found&quot;));</span>
+<span class="fc" id="L76">        /*@ nullable @*/ ResumeFile selectedFile = null;</span>
+
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (fileId != null) {</span>
+<span class="fc" id="L79">            selectedFile = resumeFileRepository.findById(fileId).orElseThrow(() -&gt; new RuntimeException(&quot;Resume file not found&quot;));</span>
+
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            if (!java.util.Objects.equals(selectedFile.getResume().getResumeId(), resume.getResumeId())) {</span>
+<span class="fc" id="L82">                throw new RuntimeException(&quot;File does not belong to this user&quot;);</span>
+            }
+        }
+
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (!java.util.Objects.equals(resume.getSeeker().getSeekerId(), seekerId)) {</span>
+<span class="fc" id="L87">            logger.error(&quot;Resume {} does not belong to seeker {}&quot;, resumeId, seekerId);</span>
+<span class="fc" id="L88">            throw new RuntimeException(&quot;Invalid resume selected for this seeker&quot;);</span>
+        }
+
+<span class="fc" id="L91">        Application application = new Application();</span>
+<span class="fc" id="L92">        application.setJob(job);</span>
+<span class="fc" id="L93">        application.setSeeker(seeker);</span>
+<span class="fc" id="L94">        application.setResume(resume);</span>
+<span class="fc" id="L95">        application.setCoverLetter(coverLetter);</span>
+<span class="fc" id="L96">        application.setStatus(&quot;APPLIED&quot;);</span>
+
+<span class="fc" id="L98">        Application saved = applicationRepository.save(application);</span>
+
+<span class="fc" id="L100">        Long employerUserId = job.getEmployer().getUser().getUserId();</span>
+
+<span class="fc" id="L102">        String message = seeker.getFullName() + &quot; applied for &quot; + job.getTitle();</span>
+
+<span class="fc" id="L104">        notificationService.sendNotification(employerUserId, message);</span>
+
+<span class="fc" id="L106">        return saved;</span>
+    }
+
+    public List&lt;ApplicationResponseDTO&gt; getApplicationsBySeeker(Long seekerId) {
+<span class="fc" id="L110">        logger.info(&quot;Fetching applications for userId: {}&quot;, seekerId);</span>
+
+<span class="fc" id="L112">        return applicationRepository.findBySeekerSeekerId(seekerId)</span>
+<span class="fc" id="L113">                .stream()</span>
+<span class="fc" id="L114">                .map(app -&gt; new ApplicationResponseDTO(</span>
+<span class="fc" id="L115">                        app.getApplicationId(),</span>
+<span class="fc" id="L116">                        app.getSeeker().getFullName(),</span>
+<span class="fc" id="L117">                        app.getSeeker().getUser().getEmail(),</span>
+<span class="fc" id="L118">                        app.getJob().getTitle(),</span>
+<span class="fc" id="L119">                        app.getStatus(),</span>
+<span class="fc" id="L120">                        app.getAppliedDate()</span>
+                ))
+<span class="fc" id="L122">                .toList();</span>
+    }
+
+    /*@ also
+      @ public behavior
+      @   requires applicationId != null;
+      @   requires reason != null;
+      @   assignable \everything;
+      @   signals_only RuntimeException;
+      @*/
+    @Override
+    public void withdrawApplication(Long applicationId, String reason) {
+<span class="fc" id="L134">        logger.info(&quot;Withdraw request received for applicationId: {}&quot;, applicationId);</span>
+
+<span class="fc" id="L136">        Application app = applicationRepository.findById(applicationId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L137">                    logger.error(&quot;Application not found with id: {}&quot;, applicationId);</span>
+<span class="fc" id="L138">                    return new RuntimeException(&quot;Application not found&quot;);</span>
+                });
+
+<span class="fc" id="L141">        app.setStatus(&quot;WITHDRAWN&quot;);</span>
+<span class="fc" id="L142">        app.setWithdrawReason(reason);</span>
+        //@ assert app.getStatus().equals(&quot;WITHDRAWN&quot;);
+        //@ assert app.getWithdrawReason() == reason;
+
+<span class="fc" id="L146">        applicationRepository.save(app);</span>
+
+<span class="fc" id="L148">        logger.info(&quot;Application {} withdrawn successfully&quot;, applicationId);</span>
+<span class="fc" id="L149">    }</span>
+
+    @Override
+    public Application updateStatus(Long applicationId, String status) {
+<span class="fc" id="L153">        logger.info(&quot;Updating status for applicationId: {} to {}&quot;, applicationId, status);</span>
+
+<span class="fc" id="L155">        Application app = applicationRepository.findById(applicationId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L156">                    logger.error(&quot;Application not found with id: {}&quot;, applicationId);</span>
+<span class="fc" id="L157">                    return new RuntimeException(&quot;Application not found&quot;);</span>
+                });
+
+<span class="fc" id="L160">        List&lt;String&gt; validStatuses = List.of(&quot;APPLIED&quot;, &quot;UNDER_REVIEW&quot;, &quot;SHORTLISTED&quot;, &quot;REJECTED&quot;, &quot;WITHDRAWN&quot;);</span>
+
+<span class="fc bfc" id="L162" title="All 2 branches covered.">        if(!validStatuses.contains(status)) {</span>
+<span class="fc" id="L163">            logger.warn(&quot;Invalid status attempted: {}&quot;, status);</span>
+<span class="fc" id="L164">            throw new RuntimeException(&quot;Invalid status value&quot;);</span>
+        }
+
+<span class="fc" id="L167">        app.setStatus(status);</span>
+<span class="fc" id="L168">        Application updated = applicationRepository.save(app);</span>
+<span class="fc bfc" id="L169" title="All 4 branches covered.">        if (status.equals(&quot;SHORTLISTED&quot;) || status.equals(&quot;REJECTED&quot;)) {</span>
+<span class="fc" id="L170">            Long seekerUserId = app.getSeeker().getUser().getUserId();</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">            String message = status.equals(&quot;SHORTLISTED&quot;)</span>
+<span class="fc" id="L172">                    ? &quot;Your application for &quot; + app.getJob().getTitle() + &quot; was SHORTLISTED&quot;</span>
+<span class="fc" id="L173">                    : &quot;Your application for &quot; + app.getJob().getTitle() + &quot; was REJECTED&quot;;</span>
+<span class="fc" id="L174">            notificationService.sendNotification(seekerUserId, message);</span>
+        }
+<span class="fc" id="L176">        Application updatedApplication = applicationRepository.save(app);</span>
+<span class="fc" id="L177">        logger.info(&quot;Application status updated successfully for applicationId: {}&quot;, applicationId);</span>
+
+<span class="fc" id="L179">        return updatedApplication;</span>
+    }
+
+    @Override
+    public List&lt;ApplicationResponseDTO&gt; getApplicationsByJob(Long jobId) {
+<span class="fc" id="L184">        logger.info(&quot;Fetching applications for jobId: {}&quot;, jobId);</span>
+
+<span class="fc" id="L186">        return applicationRepository.findByJobJobId(jobId)</span>
+<span class="fc" id="L187">                .stream()</span>
+<span class="fc" id="L188">                .map(app -&gt; new ApplicationResponseDTO(</span>
+<span class="fc" id="L189">                        app.getApplicationId(),</span>
+<span class="fc" id="L190">                        app.getSeeker().getFullName(),</span>
+<span class="fc" id="L191">                        app.getSeeker().getUser().getEmail(),</span>
+<span class="fc" id="L192">                        app.getJob().getTitle(),</span>
+<span class="fc" id="L193">                        app.getStatus(),</span>
+<span class="fc" id="L194">                        app.getAppliedDate()</span>
+                ))
+<span class="fc" id="L196">                .toList();</span>
+    }
+
+    @Override
+    public List&lt;EmployerApplicationDTO&gt; getApplicationsByEmployer(Long userId) {
+<span class="fc" id="L201">        logger.info(&quot;Fetching applications for employer userId: {}&quot;, userId);</span>
+
+<span class="fc" id="L203">        EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L204">                    String msg = &quot;Employer profile not found for userId: &quot; + userId;</span>
+<span class="fc" id="L205">                    logger.error(msg);</span>
+<span class="fc" id="L206">                    return new RuntimeException(msg);</span>
+                });
+
+<span class="fc" id="L209">        return applicationRepository</span>
+<span class="fc" id="L210">                .findByJobEmployerEmployerId(employer.getEmployerId())</span>
+<span class="fc" id="L211">                .stream()</span>
+<span class="fc" id="L212">                .map(app -&gt; new EmployerApplicationDTO(</span>
+<span class="fc" id="L213">                        app.getApplicationId(),</span>
+<span class="fc" id="L214">                        app.getJob().getTitle(),</span>
+<span class="fc" id="L215">                        app.getJob().getJobId(),</span>
+<span class="fc" id="L216">                        app.getSeeker().getFullName(),</span>
+<span class="fc" id="L217">                        app.getSeeker().getUser().getEmail(),</span>
+<span class="fc" id="L218">                        app.getStatus(),</span>
+<span class="fc" id="L219">                        app.getAppliedDate(),</span>
+<span class="fc bfc" id="L220" title="All 2 branches covered.">                        app.getResume() != null ? app.getResume().getResumeId() : null</span>
+                ))
+<span class="fc" id="L222">                .toList();</span>
+    }
+
+    @Override
+    public String addEmployerNotes(Long applicationId, Long employerId, String noteText) {
+<span class="fc" id="L227">        logger.info(&quot;Adding employer note for applicationId: {}&quot;, applicationId);</span>
+
+<span class="fc" id="L229">        Application application = applicationRepository.findById(applicationId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L230">                    logger.error(&quot;Application not found with id: {}&quot;, applicationId);</span>
+<span class="fc" id="L231">                    return new RuntimeException(&quot;Application not found&quot;);</span>
+                });
+
+<span class="fc" id="L234">        EmployerProfile employer = employerRepository.findById(employerId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L235">                    logger.error(&quot;Employer not found with id: {}&quot;, employerId);</span>
+<span class="fc" id="L236">                    return new RuntimeException(&quot;Employer not found&quot;);</span>
+                });
+
+<span class="fc" id="L239">        ApplicationNote note = new ApplicationNote();</span>
+<span class="fc" id="L240">        note.setApplication(application);</span>
+<span class="fc" id="L241">        note.setEmployer(employer);</span>
+<span class="fc" id="L242">        note.setNoteText(noteText);</span>
+<span class="fc" id="L243">        note.setCreatedAt(LocalDateTime.now());</span>
+
+<span class="fc" id="L245">        applicationNoteRepository.save(note);</span>
+<span class="fc" id="L246">        logger.info(&quot;Employer note added successfully for applicationId: {}&quot;, applicationId);</span>
+
+<span class="fc" id="L248">        return &quot;Note added successfully&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

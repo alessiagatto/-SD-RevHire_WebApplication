@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="it"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApplicationController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RevHire_WebApplication</a> &gt; <a href="index.source.html" class="el_package">com.RevHire.controller</a> &gt; <span class="el_source">ApplicationController.java</span></div><h1>ApplicationController.java</h1><pre class="source lang-java linenums">package com.RevHire.controller;
+
+import com.RevHire.dto.ApplicationResponseDTO;
+import com.RevHire.dto.EmployerApplicationDTO;
+import com.RevHire.dto.NoteRequestDTO;
+import jakarta.servlet.http.HttpSession;
+
+import lombok.RequiredArgsConstructor;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
+import com.RevHire.service.ApplicationService;
+
+import java.util.List;
+
+@Controller
+@RequestMapping(&quot;/applications&quot;)
+<span class="fc" id="L24">@RequiredArgsConstructor</span>
+public class ApplicationController {
+
+<span class="fc" id="L27">    private static final Logger logger = LogManager.getLogger(ApplicationController.class);</span>
+
+    private final ApplicationService applicationService;
+
+    @GetMapping(&quot;/jobseeker/jobs/apply/{jobId}&quot;)
+    public String showApplyPage(@PathVariable Long jobId, Model model, HttpSession session) {
+
+<span class="fc" id="L34">        logger.info(&quot;Opening apply page for jobId: {}&quot;, jobId);</span>
+
+<span class="fc" id="L36">        Object userId = session.getAttribute(&quot;userId&quot;);</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (userId == null) {</span>
+<span class="fc" id="L38">            logger.warn(&quot;User not logged in. Redirecting to login page.&quot;);</span>
+<span class="fc" id="L39">            return &quot;redirect:/auth/login&quot;;</span>
+        }
+
+<span class="fc" id="L42">        model.addAttribute(&quot;jobId&quot;, jobId);</span>
+<span class="fc" id="L43">        model.addAttribute(&quot;userId&quot;, userId);</span>
+<span class="fc" id="L44">        model.addAttribute(&quot;applications&quot;, List.of());</span>
+
+<span class="fc" id="L46">        logger.info(&quot;Apply page loaded successfully for jobId: {}&quot;, jobId);</span>
+
+<span class="fc" id="L48">        return &quot;jobseeker/applications&quot;;</span>
+    }
+
+    @PostMapping(&quot;/submit-application&quot;)
+    public ResponseEntity&lt;?&gt; apply(@RequestParam Long jobId,
+                                   @RequestParam Long userId,
+                                   @RequestParam Long resumeId,
+                                   @RequestParam(required = false) Long fileId,
+                                   @RequestParam(required = false) String coverLetter) {
+
+<span class="fc" id="L58">        logger.info(&quot;Submitting application for jobId: {} by userId: {}&quot;, jobId, userId);</span>
+
+        try {
+
+<span class="fc" id="L62">            applicationService.applyJob(jobId, userId, resumeId, fileId, coverLetter);</span>
+
+<span class="fc" id="L64">            return ResponseEntity.ok(&quot;Application submitted successfully&quot;);</span>
+
+<span class="fc" id="L66">        } catch (RuntimeException e) {</span>
+
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">            if (e.getMessage().contains(&quot;Already applied&quot;)) {</span>
+<span class="fc" id="L69">                return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());</span>
+            }
+
+<span class="nc" id="L72">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)</span>
+<span class="nc" id="L73">                    .body(&quot;An error occurred&quot;);</span>
+        }
+    }
+
+    @GetMapping(&quot;/seeker/{seekerId}&quot;)
+    public ResponseEntity&lt;List&lt;ApplicationResponseDTO&gt;&gt; getBySeeker(
+            @PathVariable Long seekerId) {
+
+<span class="nc" id="L81">        logger.info(&quot;Fetching applications for userId: {}&quot;, seekerId);</span>
+
+<span class="nc" id="L83">        return ResponseEntity.ok(</span>
+<span class="nc" id="L84">                applicationService.getApplicationsBySeeker(seekerId)</span>
+        );
+    }
+
+    @GetMapping(&quot;/job/{jobId}&quot;)
+    public ResponseEntity&lt;List&lt;ApplicationResponseDTO&gt;&gt; getByJob(
+            @PathVariable Long jobId) {
+
+<span class="nc" id="L92">        logger.info(&quot;Fetching applications for jobId: {}&quot;, jobId);</span>
+
+<span class="nc" id="L94">        return ResponseEntity.ok(</span>
+<span class="nc" id="L95">                applicationService.getApplicationsByJob(jobId)</span>
+        );
+    }
+//    Employeruserid feteching apllications for employeruserid
+    @GetMapping(&quot;/employer/{employerUserId}&quot;)
+    @ResponseBody
+    public ResponseEntity&lt;List&lt;EmployerApplicationDTO&gt;&gt; getByEmployer(@PathVariable Long employerUserId) {
+
+<span class="nc" id="L103">        logger.info(&quot;Fetching applications for employerUserId: {}&quot;, employerUserId);</span>
+
+<span class="nc" id="L105">        return ResponseEntity.ok(</span>
+<span class="nc" id="L106">                applicationService.getApplicationsByEmployer(employerUserId)</span>
+        );
+    }
+
+    @PostMapping(&quot;/withdraw/{id}&quot;)
+    public ResponseEntity&lt;String&gt; withdraw(@PathVariable Long id, @RequestParam String reason) {
+
+<span class="nc" id="L113">        logger.warn(&quot;Application withdrawal requested. applicationId: {}&quot;, id);</span>
+
+<span class="nc" id="L115">        applicationService.withdrawApplication(id, reason);</span>
+
+<span class="nc" id="L117">        logger.info(&quot;Application withdrawn successfully. applicationId: {}&quot;, id);</span>
+
+<span class="nc" id="L119">        return ResponseEntity.ok(&quot;Application withdrawn successfully&quot;);</span>
+    }
+
+    @PostMapping(&quot;/update-status/{id}&quot;)
+    public ResponseEntity&lt;String&gt; updateStatus(@PathVariable Long id,
+                                               @RequestParam String status) {
+
+<span class="fc" id="L126">        logger.info(&quot;Updating application status. applicationId: {}, status: {}&quot;, id, status);</span>
+
+<span class="fc" id="L128">        applicationService.updateStatus(id, status);</span>
+
+<span class="fc" id="L130">        logger.info(&quot;Application status updated successfully. applicationId: {}&quot;, id);</span>
+
+<span class="fc" id="L132">        return ResponseEntity.ok(&quot;Application status updated successfully&quot;);</span>
+    }
+
+    @PutMapping(&quot;/notes/{applicationId}&quot;)
+    public ResponseEntity&lt;?&gt; addNotes(
+            @PathVariable Long applicationId,
+            @RequestBody NoteRequestDTO request) {
+
+<span class="fc" id="L140">        logger.info(&quot;Adding employer notes to applicationId: {}&quot;, applicationId);</span>
+
+<span class="fc" id="L142">        return ResponseEntity.ok(</span>
+<span class="fc" id="L143">                applicationService.addEmployerNotes(</span>
+                        applicationId,
+<span class="fc" id="L145">                        request.getEmployerId(),</span>
+<span class="fc" id="L146">                        request.getNoteText()</span>
+                )
+        );
+    }
+
+    @GetMapping(&quot;/manage&quot;)
+    public String showManageApplicationsPage(HttpSession session) {
+
+<span class="nc" id="L154">        logger.info(&quot;Opening manage applications page&quot;);</span>
+
+<span class="nc bnc" id="L156" title="All 2 branches missed.">        if (session.getAttribute(&quot;loggedInUser&quot;) == null) {</span>
+<span class="nc" id="L157">            logger.warn(&quot;Unauthorized access to manage applications page&quot;);</span>
+<span class="nc" id="L158">            return &quot;redirect:/auth/login&quot;;</span>
+        }
+
+<span class="nc" id="L161">        return &quot;employer/applications/manage-applications&quot;;</span>
+    }
+
+    @GetMapping(&quot;/all&quot;)
+    @ResponseBody
+    public ResponseEntity&lt;List&lt;EmployerApplicationDTO&gt;&gt; getAllApplications(HttpSession session) {
+
+<span class="fc" id="L168">        logger.info(&quot;Fetching all applications for logged-in employer&quot;);</span>
+
+<span class="fc" id="L170">        Object userObj = session.getAttribute(&quot;loggedInUser&quot;);</span>
+
+<span class="fc bfc" id="L172" title="All 2 branches covered.">        if (userObj == null) {</span>
+
+<span class="fc" id="L174">            logger.warn(&quot;Unauthorized request for employer applications&quot;);</span>
+
+<span class="fc" id="L176">            return ResponseEntity.status(401).build();</span>
+        }
+
+<span class="fc" id="L179">        com.RevHire.entity.User user = (com.RevHire.entity.User) userObj;</span>
+
+<span class="fc" id="L181">        Long employerUserId = user.getUserId();</span>
+
+<span class="fc" id="L183">        List&lt;EmployerApplicationDTO&gt; applications =</span>
+<span class="fc" id="L184">                applicationService.getApplicationsByEmployer(employerUserId);</span>
+
+<span class="fc" id="L186">        logger.info(&quot;Total applications fetched: {}&quot;, applications.size());</span>
+
+<span class="fc" id="L188">        return ResponseEntity.ok(applications);</span>
+    }
+
+    @GetMapping(&quot;/details/{applicationId}&quot;)
+    @ResponseBody
+    public ResponseEntity&lt;EmployerApplicationDTO&gt; getApplicationDetails(
+            @PathVariable Long applicationId) {
+
+<span class="nc" id="L196">        logger.info(&quot;Fetching application details for applicationId: {}&quot;, applicationId);</span>
+
+<span class="nc" id="L198">        List&lt;EmployerApplicationDTO&gt; apps =</span>
+<span class="nc" id="L199">                applicationService.getApplicationsByEmployer(null);</span>
+
+<span class="nc" id="L201">        EmployerApplicationDTO result = apps.stream()</span>
+<span class="nc" id="L202">                .filter(a -&gt; a.getApplicationId().equals(applicationId))</span>
+<span class="nc" id="L203">                .findFirst()</span>
+<span class="nc" id="L204">                .orElseThrow(() -&gt; {</span>
+
+<span class="nc" id="L206">                    logger.error(&quot;Application not found with ID: {}&quot;, applicationId);</span>
+
+<span class="nc" id="L208">                    return new RuntimeException(&quot;Application not found&quot;);</span>
+                });
+
+<span class="nc" id="L211">        logger.info(&quot;Application details fetched successfully. applicationId: {}&quot;, applicationId);</span>
+
+<span class="nc" id="L213">        return ResponseEntity.ok(result);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

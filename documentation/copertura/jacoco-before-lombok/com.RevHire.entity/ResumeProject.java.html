@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="it"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ResumeProject.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RevHire_WebApplication</a> &gt; <a href="index.source.html" class="el_package">com.RevHire.entity</a> &gt; <span class="el_source">ResumeProject.java</span></div><h1>ResumeProject.java</h1><pre class="source lang-java linenums">package com.RevHire.entity;
+
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = &quot;resume_projects&quot;)
+<span class="fc" id="L7">public class ResumeProject {</span>
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long projectId;
+
+    @ManyToOne
+    @JoinColumn(name = &quot;resume_id&quot;)
+    private Resume resume;
+
+    @Column(name = &quot;project_title&quot;)
+    private String projectTitle;
+
+    @Lob
+    @Column(name = &quot;description&quot;)
+    private String description;
+
+    private String technologies;
+
+    @Column(name = &quot;project_link&quot;)
+    private String projectLink;
+
+    public Long getProjectId() {
+<span class="nc" id="L30">        return projectId;</span>
+    }
+
+    public void setProjectId(Long projectId) {
+<span class="nc" id="L34">        this.projectId = projectId;</span>
+<span class="nc" id="L35">    }</span>
+
+    public Resume getResume() {
+<span class="fc" id="L38">        return resume;</span>
+    }
+
+    public void setResume(Resume resume) {
+<span class="fc" id="L42">        this.resume = resume;</span>
+<span class="fc" id="L43">    }</span>
+
+    public String getProjectTitle() {
+<span class="fc" id="L46">        return projectTitle;</span>
+    }
+
+    public void setProjectTitle(String projectTitle) {
+<span class="fc" id="L50">        this.projectTitle = projectTitle;</span>
+<span class="fc" id="L51">    }</span>
+
+    public String getDescription() {
+<span class="fc" id="L54">        return description;</span>
+    }
+
+    public void setDescription(String description) {
+<span class="fc" id="L58">        this.description = description;</span>
+<span class="fc" id="L59">    }</span>
+
+    public String getTechnologies() {
+<span class="nc" id="L62">        return technologies;</span>
+    }
+
+    public void setTechnologies(String technologies) {
+<span class="nc" id="L66">        this.technologies = technologies;</span>
+<span class="nc" id="L67">    }</span>
+
+    public String getProjectLink() {
+<span class="nc" id="L70">        return projectLink;</span>
+    }
+
+    public void setProjectLink(String projectLink) {
+<span class="nc" id="L74">        this.projectLink = projectLink;</span>
+<span class="nc" id="L75">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

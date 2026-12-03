@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="it"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EmployerServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RevHire_WebApplication</a> &gt; <a href="index.source.html" class="el_package">com.RevHire.service.impl</a> &gt; <span class="el_source">EmployerServiceImpl.java</span></div><h1>EmployerServiceImpl.java</h1><pre class="source lang-java linenums">package com.RevHire.service.impl;
+
+import com.RevHire.dto.EmployerDashboardDTO;
+import com.RevHire.repository.ApplicationRepository;
+import com.RevHire.repository.JobRepository;
+import jakarta.transaction.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import lombok.RequiredArgsConstructor;
+
+import com.RevHire.dto.EmployerProfileDTO;
+import com.RevHire.entity.EmployerProfile;
+import com.RevHire.entity.User;
+import com.RevHire.repository.EmployerProfileRepository;
+import com.RevHire.repository.UserRepository;
+import com.RevHire.service.EmployerService;
+import org.springframework.web.server.ResponseStatusException;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+@Service
+<span class="fc" id="L23">@RequiredArgsConstructor</span>
+public class EmployerServiceImpl implements EmployerService {
+
+<span class="fc" id="L26">    private static final Logger logger = LogManager.getLogger(EmployerServiceImpl.class);</span>
+
+    private final EmployerProfileRepository employerProfileRepository;
+    private final UserRepository userRepository;
+    private final JobRepository jobRepository;
+    private final ApplicationRepository applicationRepository;
+
+    @Override
+    @Transactional
+    public EmployerProfileDTO createOrUpdateProfile(Long userId, EmployerProfileDTO dto) {
+<span class="fc" id="L36">        logger.info(&quot;Creating or updating employer profile for userId: {}&quot;, userId);</span>
+
+<span class="fc" id="L38">        User user = userRepository.findById(userId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L39">                    logger.error(&quot;User not found with id: {}&quot;, userId);</span>
+<span class="fc" id="L40">                    return new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;User not found&quot;);</span>
+                });
+
+<span class="fc" id="L43">        EmployerProfile profile = employerProfileRepository.findByUserUserId(userId).orElse(new EmployerProfile());</span>
+
+<span class="pc bpc" id="L45" title="1 of 4 branches missed.">        if (dto.getContactEmail() != null &amp;&amp; !dto.getContactEmail().isEmpty()) {</span>
+<span class="fc" id="L46">            logger.info(&quot;Updating contact email for userId: {}&quot;, userId);</span>
+<span class="fc" id="L47">            user.setEmail(dto.getContactEmail());</span>
+
+            try {
+<span class="fc" id="L50">                userRepository.save(user);</span>
+<span class="fc" id="L51">            } catch (Exception e) {</span>
+<span class="fc" id="L52">                logger.error(&quot;Email already exists for another user: {}&quot;, dto.getContactEmail());</span>
+<span class="fc" id="L53">                throw new ResponseStatusException(HttpStatus.CONFLICT, &quot;Email already in use by another account&quot;);</span>
+<span class="fc" id="L54">            }</span>
+        }
+
+<span class="fc" id="L57">        profile.setUser(user);</span>
+<span class="fc" id="L58">        profile.setCompanyName(dto.getCompanyName());</span>
+<span class="fc" id="L59">        profile.setIndustry(dto.getIndustry());</span>
+<span class="fc" id="L60">        profile.setCompanySize(dto.getCompanySize());</span>
+<span class="fc" id="L61">        profile.setDescription(dto.getDescription());</span>
+<span class="fc" id="L62">        profile.setWebsite(dto.getWebsite());</span>
+<span class="fc" id="L63">        profile.setLocation(dto.getLocation());</span>
+
+<span class="fc" id="L65">        employerProfileRepository.save(profile);</span>
+<span class="fc" id="L66">        logger.info(&quot;Employer profile saved successfully for userId: {}&quot;, userId);</span>
+<span class="fc" id="L67">        return dto;</span>
+    }
+
+    @Override
+    public EmployerProfileDTO getProfile(Long userId) {
+<span class="fc" id="L72">        logger.info(&quot;Fetching employer profile for userId: {}&quot;, userId);</span>
+
+<span class="fc" id="L74">        EmployerProfile profile = employerProfileRepository.findByUserUserId(userId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L75">                    logger.error(&quot;Employer profile not found for userId: {}&quot;, userId);</span>
+<span class="fc" id="L76">                    return new RuntimeException(&quot;Profile not found&quot;);</span>
+                });
+
+<span class="fc" id="L79">        EmployerProfileDTO dto = new EmployerProfileDTO();</span>
+<span class="fc" id="L80">        dto.setCompanyName(profile.getCompanyName());</span>
+<span class="fc" id="L81">        dto.setIndustry(profile.getIndustry());</span>
+<span class="fc" id="L82">        dto.setCompanySize(profile.getCompanySize());</span>
+<span class="fc" id="L83">        dto.setDescription(profile.getDescription());</span>
+<span class="fc" id="L84">        dto.setWebsite(profile.getWebsite());</span>
+<span class="fc" id="L85">        dto.setLocation(profile.getLocation());</span>
+
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (profile.getUser() != null) {</span>
+<span class="fc" id="L88">            dto.setContactEmail(profile.getUser().getEmail());</span>
+        }
+
+<span class="fc" id="L91">        logger.info(&quot;Employer profile retrieved successfully for userId: {}&quot;, userId);</span>
+<span class="fc" id="L92">        return dto;</span>
+    }
+
+    public EmployerDashboardDTO getDashboard(Long userId) {
+<span class="fc" id="L96">        logger.info(&quot;Fetching dashboard data for userId: {}&quot;, userId);</span>
+
+<span class="fc" id="L98">        EmployerProfile profile = employerProfileRepository.findByUserUserId(userId).orElseGet(() -&gt; {</span>
+<span class="fc" id="L99">                    logger.warn(&quot;Employer profile not found. Creating default profile for userId: {}&quot;, userId);</span>
+<span class="fc" id="L100">                    User user = userRepository.findById(userId).orElseThrow(() -&gt; new RuntimeException(&quot;User not found&quot;));</span>
+<span class="fc" id="L101">                    EmployerProfile newProfile = new EmployerProfile();</span>
+
+<span class="fc" id="L103">                    newProfile.setUser(user);</span>
+<span class="fc" id="L104">                    newProfile.setCompanyName(&quot;Company&quot;);</span>
+<span class="fc" id="L105">                    newProfile.setIndustry(&quot;Not specified&quot;);</span>
+<span class="fc" id="L106">                    newProfile.setCompanySize(0);</span>
+<span class="fc" id="L107">                    newProfile.setLocation(&quot;Not specified&quot;);</span>
+<span class="fc" id="L108">                    newProfile.setDescription(&quot;&quot;);</span>
+<span class="fc" id="L109">                    newProfile.setWebsite(&quot;&quot;);</span>
+
+<span class="fc" id="L111">                    return employerProfileRepository.save(newProfile);</span>
+                });
+
+<span class="fc" id="L114">        Long employerId = profile.getEmployerId();</span>
+
+<span class="fc" id="L116">        logger.debug(&quot;EmployerId retrieved: {}&quot;, employerId);</span>
+<span class="fc" id="L117">        Long totalJobs = jobRepository.countByEmployerEmployerId(employerId);</span>
+<span class="fc" id="L118">        Long activeJobs = jobRepository.countByEmployerEmployerIdAndStatus(employerId, &quot;OPEN&quot;);</span>
+<span class="fc" id="L119">        Long totalApplications = applicationRepository.countByJob_Employer_EmployerId(employerId);</span>
+<span class="fc" id="L120">        Long pendingReviews = applicationRepository.countByJob_Employer_EmployerIdAndStatus(employerId, &quot;PENDING&quot;);</span>
+<span class="fc" id="L121">        double completion = calculateCompletion(userId);</span>
+<span class="fc" id="L122">        logger.info(&quot;Dashboard statistics calculated for employerId: {}&quot;, employerId);</span>
+
+<span class="fc" id="L124">        return new EmployerDashboardDTO(</span>
+                totalJobs,
+                activeJobs,
+                totalApplications,
+                pendingReviews,
+                completion
+        );
+    }
+
+    private double calculateCompletion(Long employerId) {
+<span class="fc" id="L134">        logger.debug(&quot;Calculating profile completion for employerId: {}&quot;, employerId);</span>
+<span class="fc" id="L135">        EmployerProfile profile = employerProfileRepository.findByUserUserId(employerId).orElse(null);</span>
+
+<span class="fc bfc" id="L137" title="All 2 branches covered.">        if (profile == null) {</span>
+<span class="fc" id="L138">            logger.warn(&quot;Profile not found while calculating completion for employerId: {}&quot;, employerId);</span>
+<span class="fc" id="L139">            return 0.0;</span>
+        }
+
+<span class="fc" id="L142">        int count = 0;</span>
+<span class="pc bpc" id="L143" title="1 of 4 branches missed.">        if (profile.getCompanyName() != null &amp;&amp; !profile.getCompanyName().isEmpty()) count++;</span>
+<span class="pc bpc" id="L144" title="1 of 4 branches missed.">        if (profile.getIndustry() != null &amp;&amp; !profile.getIndustry().isEmpty()) count++;</span>
+<span class="fc bfc" id="L145" title="All 4 branches covered.">        if (profile.getWebsite() != null &amp;&amp; !profile.getWebsite().isEmpty()) count++;</span>
+<span class="pc bpc" id="L146" title="1 of 4 branches missed.">        if (profile.getDescription() != null &amp;&amp; !profile.getDescription().isEmpty()) count++;</span>
+
+<span class="fc" id="L148">        double completion = (count / 4.0) * 100.0;</span>
+<span class="fc" id="L149">        logger.debug(&quot;Profile completion calculated: {}%&quot;, completion);</span>
+
+<span class="fc" id="L151">        return completion;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="it"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HomeController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RevHire_WebApplication</a> &gt; <a href="index.source.html" class="el_package">com.RevHire.controller</a> &gt; <span class="el_source">HomeController.java</span></div><h1>HomeController.java</h1><pre class="source lang-java linenums">package com.RevHire.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import com.RevHire.entity.User;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+@Controller
+<span class="fc" id="L12">public class HomeController {</span>
+
+<span class="fc" id="L14">    private static final Logger logger = LogManager.getLogger(HomeController.class);</span>
+
+    @GetMapping(&quot;/&quot;)
+    public String index() {
+<span class="fc" id="L18">        logger.info(&quot;Home page requested&quot;);</span>
+<span class="fc" id="L19">        return &quot;index&quot;;</span>
+    }
+
+    @GetMapping(&quot;/login&quot;)
+    public String login() {
+<span class="fc" id="L24">        logger.info(&quot;Login page requested&quot;);</span>
+<span class="fc" id="L25">        return &quot;auth/login&quot;;</span>
+    }
+
+    @GetMapping(&quot;/register&quot;)
+    public String showRegisterPage(Model model) {
+<span class="fc" id="L30">        logger.info(&quot;Register page requested&quot;);</span>
+<span class="fc" id="L31">        model.addAttribute(&quot;user&quot;, new User());</span>
+<span class="fc" id="L32">        return &quot;auth/register&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

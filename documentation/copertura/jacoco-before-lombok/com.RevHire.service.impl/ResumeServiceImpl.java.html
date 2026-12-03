@@ -1,0 +1,408 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="it"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ResumeServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RevHire_WebApplication</a> &gt; <a href="index.source.html" class="el_package">com.RevHire.service.impl</a> &gt; <span class="el_source">ResumeServiceImpl.java</span></div><h1>ResumeServiceImpl.java</h1><pre class="source lang-java linenums">package com.RevHire.service.impl;
+
+import com.RevHire.entity.*;
+import com.RevHire.repository.*;
+import com.RevHire.service.ResumeService;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.*;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
+
+@Service
+<span class="fc" id="L25">@RequiredArgsConstructor</span>
+public class ResumeServiceImpl implements ResumeService {
+
+<span class="fc" id="L28">    private static final Logger logger = LogManager.getLogger(ResumeServiceImpl.class);</span>
+
+    private final ResumeRepository resumeRepo;
+    private final ResumeEducationRepository educationRepo;
+    private final ResumeExperienceRepository experienceRepo;
+    private final ResumeSkillRepository skillRepo;
+    private final ResumeFileRepository resumeFileRepo;
+    private final ResumeCertificationRepository certRepo;
+    private final ResumeProjectRepository projectRepo;
+    private final JobSeekerProfileRepository profileRepo;
+    private final JobSeekerProfileRepository seekerRepository;
+
+    @Override
+    public Resume createResume(Resume resume) {
+<span class="fc" id="L42">        logger.info(&quot;Creating resume for seeker&quot;);</span>
+<span class="fc" id="L43">        Resume saved = resumeRepo.save(resume);</span>
+<span class="fc" id="L44">        logger.info(&quot;Resume created with ID: {}&quot;, saved.getResumeId());</span>
+<span class="fc" id="L45">        return saved;</span>
+    }
+
+    @Override
+    public Resume updateResume(Long resumeId, Resume updatedResume) {
+<span class="fc" id="L50">        logger.info(&quot;Updating resume with ID: {}&quot;, resumeId);</span>
+
+<span class="fc" id="L52">        Resume existing = resumeRepo.findById(resumeId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L53">                    logger.error(&quot;Resume not found with ID: {}&quot;, resumeId);</span>
+<span class="fc" id="L54">                    return new RuntimeException(&quot;Resume not found&quot;);</span>
+                });
+
+<span class="fc" id="L57">        existing.setObjective(updatedResume.getObjective());</span>
+<span class="fc" id="L58">        Resume saved = resumeRepo.save(existing);</span>
+<span class="fc" id="L59">        logger.info(&quot;Resume updated successfully for ID: {}&quot;, resumeId);</span>
+<span class="fc" id="L60">        return saved;</span>
+    }
+
+    @Override
+    public void deleteResume(Long resumeId) {
+<span class="fc" id="L65">        logger.warn(&quot;Deleting resume with ID: {}&quot;, resumeId);</span>
+<span class="fc" id="L66">        resumeRepo.deleteById(resumeId);</span>
+<span class="fc" id="L67">    }</span>
+
+    @Override
+    public Resume getResumeByUserId(Long userId) {
+<span class="fc" id="L71">        logger.info(&quot;Fetching resume for seekerId: {}&quot;, userId);</span>
+
+<span class="fc" id="L73">        JobSeekerProfile seeker = seekerRepository.findByUserUserId(userId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L74">                    logger.error(&quot;Seeker not found with id: {}&quot;, userId);</span>
+<span class="fc" id="L75">                    return new RuntimeException(&quot;Seeker not found with id: &quot; + userId);</span>
+                });
+<span class="fc" id="L77">        Long seekerId=seeker.getSeekerId();</span>
+<span class="fc" id="L78">        Resume resume = resumeRepo.findBySeeker_SeekerId(seekerId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L79">                    logger.error(&quot;Resume not found for seekerId: {}&quot;, seekerId);</span>
+<span class="fc" id="L80">                    return new RuntimeException(&quot;Resume not found&quot;);</span>
+                });
+
+<span class="fc" id="L83">        List&lt;ResumeFile&gt; orderedFiles = resumeFileRepo.findByResume_ResumeIdOrderByUploadedAtDesc(resume.getResumeId());</span>
+<span class="fc" id="L84">        resume.setFiles(orderedFiles);</span>
+<span class="fc" id="L85">        logger.debug(&quot;Total resume files found: {}&quot;, orderedFiles.size());</span>
+<span class="fc" id="L86">        return resume;</span>
+    }
+
+    @Override
+    public ResumeEducation addEducation(ResumeEducation education) {
+<span class="fc" id="L91">        logger.info(&quot;Adding education to resume&quot;);</span>
+<span class="fc" id="L92">        return educationRepo.save(education);</span>
+    }
+
+    @Override
+    public List&lt;ResumeEducation&gt; getEducationByResume(Long resumeId) {
+<span class="fc" id="L97">        logger.info(&quot;Fetching education for resumeId: {}&quot;, resumeId);</span>
+<span class="fc" id="L98">        return educationRepo.findByResume_ResumeId(resumeId);</span>
+    }
+
+    @Override
+    public void deleteEducation(Long educationId) {
+<span class="fc" id="L103">        logger.warn(&quot;Deleting education with ID: {}&quot;, educationId);</span>
+<span class="fc" id="L104">        educationRepo.deleteById(educationId);</span>
+<span class="fc" id="L105">    }</span>
+
+    @Override
+    public ResumeExperience addExperience(ResumeExperience experience) {
+<span class="fc" id="L109">        logger.info(&quot;Adding experience to resume&quot;);</span>
+<span class="fc" id="L110">        return experienceRepo.save(experience);</span>
+    }
+
+    @Override
+    public List&lt;ResumeExperience&gt; getExperienceByResume(Long resumeId) {
+<span class="fc" id="L115">        logger.info(&quot;Fetching experience for resumeId: {}&quot;, resumeId);</span>
+<span class="fc" id="L116">        return experienceRepo.findByResume_ResumeId(resumeId);</span>
+    }
+
+    @Override
+    public void deleteExperience(Long experienceId) {
+<span class="fc" id="L121">        logger.warn(&quot;Deleting experience with ID: {}&quot;, experienceId);</span>
+<span class="fc" id="L122">        experienceRepo.deleteById(experienceId);</span>
+<span class="fc" id="L123">    }</span>
+
+    @Override
+    public ResumeSkill addSkill(ResumeSkill skill) {
+<span class="fc" id="L127">        logger.info(&quot;Adding skill to resume&quot;);</span>
+<span class="fc" id="L128">        return skillRepo.save(skill);</span>
+    }
+
+    @Override
+    public List&lt;ResumeSkill&gt; getSkillsByResume(Long resumeId) {
+<span class="fc" id="L133">        logger.info(&quot;Fetching skills for resumeId: {}&quot;, resumeId);</span>
+<span class="fc" id="L134">        return skillRepo.findByResume_ResumeId(resumeId);</span>
+    }
+
+    @Override
+    public void deleteSkill(Long skillId) {
+<span class="fc" id="L139">        logger.warn(&quot;Deleting skill with ID: {}&quot;, skillId);</span>
+<span class="fc" id="L140">        skillRepo.deleteById(skillId);</span>
+<span class="fc" id="L141">    }</span>
+
+    @Override
+    @Transactional
+    public void saveSkills(Long resumeId, List&lt;ResumeSkill&gt; skills) {
+<span class="fc" id="L146">        logger.info(&quot;Saving skills for resumeId: {}&quot;, resumeId);</span>
+
+<span class="fc" id="L148">        Resume resume = resumeRepo.findById(resumeId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L149">                    logger.error(&quot;Resume not found while saving skills. resumeId: {}&quot;, resumeId);</span>
+<span class="fc" id="L150">                    return new RuntimeException(&quot;Resume not found&quot;);</span>
+                });
+
+<span class="fc" id="L153">        skillRepo.deleteByResume(resume);</span>
+
+<span class="fc bfc" id="L155" title="All 2 branches covered.">        for (ResumeSkill skill : skills) {</span>
+<span class="fc" id="L156">            skill.setResume(resume);</span>
+<span class="fc" id="L157">        }</span>
+
+<span class="fc" id="L159">        skillRepo.saveAll(skills);</span>
+<span class="fc" id="L160">        logger.info(&quot;Skills saved successfully for resumeId: {}&quot;, resumeId);</span>
+<span class="fc" id="L161">    }</span>
+
+    @Override
+    @Transactional
+    public void saveResumeFile(Long userId, MultipartFile file) throws IOException {
+<span class="fc" id="L166">        logger.info(&quot;Uploading resume file for userId: {}&quot;, userId);</span>
+
+<span class="fc" id="L168">        Resume resume = resumeRepo.findBySeeker_User_UserId(userId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L169">                    logger.error(&quot;Resume profile not found for userId: {}&quot;, userId);</span>
+<span class="fc" id="L170">                    return new RuntimeException(&quot;Resume profile not found&quot;);</span>
+                });
+
+<span class="fc" id="L173">        Path uploadPath = Paths.get(&quot;uploads&quot;);</span>
+
+<span class="pc bpc" id="L175" title="1 of 2 branches missed.">        if (!Files.exists(uploadPath)) {</span>
+<span class="nc" id="L176">            Files.createDirectories(uploadPath);</span>
+<span class="nc" id="L177">            logger.info(&quot;Uploads directory created&quot;);</span>
+        }
+
+<span class="fc" id="L180">        String fileName = System.currentTimeMillis() + &quot;_&quot; + file.getOriginalFilename();</span>
+<span class="fc" id="L181">        Path filePath = uploadPath.resolve(fileName);</span>
+
+<span class="fc" id="L183">        Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);</span>
+
+<span class="fc" id="L185">        ResumeFile resumeFile = new ResumeFile();</span>
+<span class="fc" id="L186">        resumeFile.setFileName(file.getOriginalFilename());</span>
+<span class="fc" id="L187">        resumeFile.setFileSize(file.getSize());</span>
+<span class="fc" id="L188">        resumeFile.setResume(resume);</span>
+<span class="fc" id="L189">        resumeFile.setUploadedAt(LocalDateTime.now());</span>
+<span class="fc" id="L190">        resumeFile.setFilePath(filePath.toString());</span>
+
+<span class="pc bpc" id="L192" title="1 of 2 branches missed.">        resumeFile.setFileType(file.getContentType().contains(&quot;pdf&quot;) ? &quot;PDF&quot; : &quot;DOCX&quot;);</span>
+<span class="fc" id="L193">        resumeFileRepo.save(resumeFile);</span>
+<span class="fc" id="L194">        logger.info(&quot;Resume file uploaded successfully: {}&quot;, file.getOriginalFilename());</span>
+<span class="fc" id="L195">    }</span>
+
+    @Override
+    @Transactional
+    public void deleteResumeFile(Long fileId) {
+<span class="fc" id="L200">        logger.warn(&quot;Deleting resume file with ID: {}&quot;, fileId);</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">        if (resumeFileRepo.existsById(fileId)) {</span>
+<span class="fc" id="L202">            resumeFileRepo.deleteById(fileId);</span>
+<span class="fc" id="L203">            resumeFileRepo.flush();</span>
+        }
+<span class="fc" id="L205">    }</span>
+
+    @Override
+    public byte[] getResumeFileBytes(Long seekerId) {
+<span class="fc" id="L209">        logger.info(&quot;Fetching resume file bytes for seekerId: {}&quot;, seekerId);</span>
+
+<span class="fc" id="L211">        Resume resume = resumeRepo.findBySeeker_SeekerId(seekerId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L212">                    logger.error(&quot;No resume found for seekerId: {}&quot;, seekerId);</span>
+<span class="fc" id="L213">                    return new RuntimeException(&quot;No resume found&quot;);</span>
+                });
+
+<span class="fc" id="L216">        ResumeFile latestFile = resume.getFiles().stream()</span>
+<span class="fc" id="L217">                .max(Comparator.comparing(ResumeFile::getFileId))</span>
+<span class="fc" id="L218">                .orElseThrow(() -&gt; {</span>
+<span class="fc" id="L219">                    logger.error(&quot;No resume file uploaded for seekerId: {}&quot;, seekerId);</span>
+<span class="fc" id="L220">                    return new RuntimeException(&quot;No resume file uploaded&quot;);</span>
+                });
+
+        try {
+<span class="fc" id="L224">            return Files.readAllBytes(Paths.get(latestFile.getFilePath()));</span>
+<span class="nc" id="L225">        } catch (IOException e) {</span>
+<span class="nc" id="L226">            logger.error(&quot;Unable to read resume file&quot;, e);</span>
+<span class="nc" id="L227">            throw new RuntimeException(&quot;Unable to read resume file&quot;);</span>
+        }
+    }
+
+    @Override
+    public ResponseEntity&lt;Resource&gt; downloadResumeFile(Long userId) {
+<span class="fc" id="L233">        logger.info(&quot;Downloading resume file for userId: {}&quot;, userId);</span>
+
+<span class="fc" id="L235">        Resume resume = resumeRepo.findBySeekerSeekerId(userId)</span>
+<span class="fc" id="L236">                .orElseThrow(() -&gt; {</span>
+<span class="fc" id="L237">                    logger.error(&quot;No resume found for userId: {}&quot;, userId);</span>
+<span class="fc" id="L238">                    return new RuntimeException(&quot;No resume found&quot;);</span>
+                });
+
+<span class="fc" id="L241">        ResumeFile latestFile = resume.getFiles().stream()</span>
+<span class="fc" id="L242">                .max(Comparator.comparing(ResumeFile::getFileId))</span>
+<span class="fc" id="L243">                .orElseThrow(() -&gt; {</span>
+<span class="fc" id="L244">                    logger.error(&quot;No file metadata found for userId: {}&quot;, userId);</span>
+<span class="fc" id="L245">                    return new RuntimeException(&quot;No file metadata found&quot;);</span>
+                });
+
+        try {
+<span class="fc" id="L249">            Path filePath = Paths.get(latestFile.getFilePath());</span>
+<span class="fc" id="L250">            ByteArrayResource resource = new ByteArrayResource(Files.readAllBytes(filePath));</span>
+<span class="fc" id="L251">            logger.info(&quot;Resume file download prepared: {}&quot;, latestFile.getFileName());</span>
+
+<span class="fc" id="L253">            return ResponseEntity.ok()</span>
+<span class="fc" id="L254">                    .contentType(MediaType.parseMediaType(latestFile.getFileType()))</span>
+<span class="fc" id="L255">                    .header(HttpHeaders.CONTENT_DISPOSITION,</span>
+<span class="fc" id="L256">                            &quot;attachment; filename=\&quot;&quot; + latestFile.getFileName() + &quot;\&quot;&quot;)</span>
+<span class="fc" id="L257">                    .body(resource);</span>
+
+<span class="nc" id="L259">        } catch (IOException e) {</span>
+<span class="nc" id="L260">            logger.error(&quot;Could not download resume file&quot;, e);</span>
+<span class="nc" id="L261">            throw new RuntimeException(&quot;Could not download file&quot;);</span>
+        }
+    }
+
+    @Override
+    public ResumeCertification addCertification(Long resumeId, ResumeCertification cert) {
+<span class="fc" id="L267">        logger.info(&quot;Adding certification to resumeId: {}&quot;, resumeId);</span>
+
+<span class="fc" id="L269">        Resume resume = resumeRepo.findById(resumeId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L270">                    logger.error(&quot;Resume not found for certification. resumeId: {}&quot;, resumeId);</span>
+<span class="fc" id="L271">                    return new RuntimeException(&quot;Resume not found&quot;);</span>
+                });
+
+<span class="fc" id="L274">        cert.setResume(resume);</span>
+<span class="fc" id="L275">        return certRepo.save(cert);</span>
+    }
+
+    @Override
+    public List&lt;ResumeCertification&gt; getCertifications(Long resumeId) {
+<span class="fc" id="L280">        logger.info(&quot;Fetching certifications for resumeId: {}&quot;, resumeId);</span>
+<span class="fc" id="L281">        return certRepo.findByResumeResumeId(resumeId);</span>
+    }
+
+    @Override
+    public void deleteCertification(Long certificationId) {
+<span class="fc" id="L286">        logger.warn(&quot;Deleting certification with ID: {}&quot;, certificationId);</span>
+<span class="fc" id="L287">        certRepo.deleteById(certificationId);</span>
+<span class="fc" id="L288">    }</span>
+
+    @Override
+    public ResumeProject addProject(Long resumeId, ResumeProject project) {
+<span class="fc" id="L292">        logger.info(&quot;Adding project to resumeId: {}&quot;, resumeId);</span>
+
+<span class="fc" id="L294">        Resume resume = resumeRepo.findById(resumeId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L295">                    logger.error(&quot;Resume not found for project. resumeId: {}&quot;, resumeId);</span>
+<span class="fc" id="L296">                    return new RuntimeException(&quot;Resume not found&quot;);</span>
+                });
+
+<span class="fc" id="L299">        project.setResume(resume);</span>
+<span class="fc" id="L300">        return projectRepo.save(project);</span>
+    }
+
+    @Override
+    public List&lt;ResumeProject&gt; getProjects(Long resumeId) {
+<span class="fc" id="L305">        logger.info(&quot;Fetching projects for resumeId: {}&quot;, resumeId);</span>
+<span class="fc" id="L306">        return projectRepo.findByResumeResumeId(resumeId);</span>
+    }
+
+    @Override
+    public void deleteProject(Long projectId) {
+<span class="fc" id="L311">        logger.warn(&quot;Deleting project with ID: {}&quot;, projectId);</span>
+<span class="fc" id="L312">        projectRepo.deleteById(projectId);</span>
+<span class="fc" id="L313">    }</span>
+
+    @Override
+    public Resume getResumeById(Long resumeId) {
+<span class="fc" id="L317">        Resume resume = resumeRepo.findById(resumeId).orElseThrow(() -&gt; new RuntimeException(&quot;Resume not found&quot;));</span>
+<span class="fc" id="L318">        List&lt;ResumeFile&gt; orderedFiles = resumeFileRepo.findByResume_ResumeIdOrderByUploadedAtDesc(resumeId);</span>
+<span class="fc" id="L319">        resume.setFiles(orderedFiles);</span>
+<span class="fc" id="L320">        return resume;</span>
+    }
+
+    @Override
+    public String generateResumeHtml(Long resumeId) {
+<span class="fc" id="L325">        Resume resume = resumeRepo.findById(resumeId).orElseThrow(() -&gt; new RuntimeException(&quot;Resume not found&quot;));</span>
+
+<span class="fc" id="L327">        JobSeekerProfile profile = profileRepo.findById(resume.getSeeker().getSeekerId()).orElseThrow(() -&gt; new RuntimeException(&quot;JobSeeker profile not found&quot;));</span>
+
+<span class="fc" id="L329">        List&lt;ResumeEducation&gt; educations = educationRepo.findByResume_ResumeId(resumeId);</span>
+<span class="fc" id="L330">        List&lt;ResumeExperience&gt; experiences = experienceRepo.findByResume_ResumeId(resumeId);</span>
+<span class="fc" id="L331">        List&lt;ResumeSkill&gt; skills = skillRepo.findByResume_ResumeId(resumeId);</span>
+<span class="fc" id="L332">        List&lt;ResumeProject&gt; projects = projectRepo.findByResumeResumeId(resumeId);</span>
+<span class="fc" id="L333">        List&lt;ResumeCertification&gt; certs = certRepo.findByResumeResumeId(resumeId);</span>
+
+<span class="fc" id="L335">        StringBuilder html = new StringBuilder();</span>
+
+<span class="fc" id="L337">        html.append(&quot;&lt;html&gt;&quot;);</span>
+<span class="fc" id="L338">        html.append(&quot;&lt;body style='font-family:Arial; padding:40px;'&gt;&quot;);</span>
+
+<span class="fc" id="L340">        html.append(&quot;&lt;h1 style='text-align:center;'&gt;&quot;)</span>
+<span class="pc bpc" id="L341" title="1 of 2 branches missed.">                .append(profile.getFullName() != null ? profile.getFullName() : &quot;Candidate&quot;)</span>
+<span class="fc" id="L342">                .append(&quot;&lt;/h1&gt;&quot;);</span>
+
+<span class="fc" id="L344">        html.append(&quot;&lt;p style='text-align:center;'&gt;&quot;)</span>
+<span class="pc bpc" id="L345" title="1 of 2 branches missed.">                .append(profile.getLocation() != null ? profile.getLocation() : &quot;&quot;)</span>
+<span class="fc" id="L346">                .append(&quot; | &quot;)</span>
+<span class="pc bpc" id="L347" title="1 of 2 branches missed.">                .append(profile.getPhone() != null ? profile.getPhone() : &quot;&quot;)</span>
+<span class="fc" id="L348">                .append(&quot;&lt;/p&gt;&quot;);</span>
+
+<span class="fc" id="L350">        html.append(&quot;&lt;h3&gt;Professional Summary&lt;/h3&gt;&quot;);</span>
+<span class="fc" id="L351">        html.append(&quot;&lt;p&gt;&quot;).append(resume.getObjective()).append(&quot;&lt;/p&gt;&quot;);</span>
+
+<span class="fc" id="L353">        html.append(&quot;&lt;h3&gt;Education&lt;/h3&gt;&quot;);</span>
+<span class="fc bfc" id="L354" title="All 2 branches covered.">        for (ResumeEducation edu : educations) {</span>
+<span class="fc" id="L355">            html.append(&quot;&lt;p&gt;&lt;b&gt;&quot;)</span>
+<span class="fc" id="L356">                    .append(edu.getDegree())</span>
+<span class="fc" id="L357">                    .append(&quot;&lt;/b&gt; - &quot;)</span>
+<span class="fc" id="L358">                    .append(edu.getInstitution())</span>
+<span class="fc" id="L359">                    .append(&quot;&lt;/p&gt;&quot;);</span>
+<span class="fc" id="L360">        }</span>
+
+<span class="fc" id="L362">        html.append(&quot;&lt;h3&gt;Experience&lt;/h3&gt;&quot;);</span>
+<span class="fc bfc" id="L363" title="All 2 branches covered.">        for (ResumeExperience exp : experiences) {</span>
+<span class="fc" id="L364">            html.append(&quot;&lt;p&gt;&lt;b&gt;&quot;)</span>
+<span class="fc" id="L365">                    .append(exp.getRole())</span>
+<span class="fc" id="L366">                    .append(&quot;&lt;/b&gt; - &quot;)</span>
+<span class="fc" id="L367">                    .append(exp.getCompanyName())</span>
+<span class="fc" id="L368">                    .append(&quot;&lt;/p&gt;&quot;);</span>
+<span class="fc" id="L369">        }</span>
+
+<span class="fc" id="L371">        html.append(&quot;&lt;h3&gt;Projects&lt;/h3&gt;&quot;);</span>
+<span class="fc bfc" id="L372" title="All 2 branches covered.">        for (ResumeProject proj : projects) {</span>
+<span class="fc" id="L373">            html.append(&quot;&lt;p&gt;&lt;b&gt;&quot;)</span>
+<span class="fc" id="L374">                    .append(proj.getProjectTitle())</span>
+<span class="fc" id="L375">                    .append(&quot;&lt;/b&gt;&lt;br/&gt;&quot;)</span>
+<span class="fc" id="L376">                    .append(proj.getDescription())</span>
+<span class="fc" id="L377">                    .append(&quot;&lt;/p&gt;&quot;);</span>
+<span class="fc" id="L378">        }</span>
+<span class="fc" id="L379">        html.append(&quot;&lt;h3&gt;Certifications&lt;/h3&gt;&quot;);</span>
+<span class="fc bfc" id="L380" title="All 2 branches covered.">        for (ResumeCertification cert : certs) {</span>
+<span class="fc" id="L381">            html.append(&quot;&lt;p&gt;&lt;b&gt;&quot;)</span>
+<span class="fc" id="L382">                    .append(cert.getCertificationName())</span>
+<span class="fc" id="L383">                    .append(&quot;&lt;/b&gt; - &quot;)</span>
+<span class="fc" id="L384">                    .append(cert.getCompany())</span>
+<span class="fc" id="L385">                    .append(&quot;&lt;/p&gt;&quot;);</span>
+<span class="fc" id="L386">        }</span>
+
+<span class="fc" id="L388">        html.append(&quot;&lt;h3&gt;Technical Skills&lt;/h3&gt;&quot;);</span>
+<span class="fc bfc" id="L389" title="All 2 branches covered.">        for (ResumeSkill skill : skills) {</span>
+<span class="fc" id="L390">            html.append(&quot;&lt;p&gt;&quot;).append(skill.getSkillName()).append(&quot;&lt;/p&gt;&quot;);</span>
+<span class="fc" id="L391">        }</span>
+
+<span class="fc" id="L393">        html.append(&quot;&lt;/body&gt;&quot;);</span>
+<span class="fc" id="L394">        html.append(&quot;&lt;/html&gt;&quot;);</span>
+
+<span class="fc" id="L396">        return html.toString();</span>
+    }
+
+    @Override
+    public ResumeFile getResumeFile(Long fileId) {
+<span class="fc" id="L401">        logger.info(&quot;Fetching resume file metadata for fileId: {}&quot;, fileId);</span>
+
+<span class="fc" id="L403">        return resumeFileRepo.findById(fileId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L404">                    logger.error(&quot;Resume file not found with ID: {}&quot;, fileId);</span>
+<span class="fc" id="L405">                    return new RuntimeException(&quot;File not found&quot;);});</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

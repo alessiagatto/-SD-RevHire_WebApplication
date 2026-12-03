@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="it"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Application.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RevHire_WebApplication</a> &gt; <a href="index.source.html" class="el_package">com.RevHire.entity</a> &gt; <span class="el_source">Application.java</span></div><h1>Application.java</h1><pre class="source lang-java linenums">package com.RevHire.entity;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
+@Entity
+@Table(name = &quot;APPLICATIONS&quot;)
+@Getter
+<span class="pc" id="L15">@Setter</span>
+<span class="fc" id="L16">public class Application {</span>
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = &quot;application_id&quot;)
+<span class="fc" id="L21">    private Long applicationId;</span>
+
+    @ManyToOne
+    @JoinColumn(name = &quot;job_id&quot;, nullable = false)
+<span class="fc" id="L25">    private Job job;</span>
+
+    @ManyToOne
+    @JoinColumn(name = &quot;seeker_id&quot;, nullable = false)
+<span class="fc" id="L29">    private JobSeekerProfile seeker;</span>
+
+    @ManyToOne
+    @JoinColumn(name = &quot;resume_id&quot;)
+<span class="fc" id="L33">    private Resume resume;</span>
+
+    @Lob
+    @Column(name = &quot;cover_letter&quot;)
+<span class="nc" id="L37">    private String coverLetter;</span>
+
+    @Column(name = &quot;status&quot;)
+<span class="fc" id="L40">    private String status;</span>
+
+    @Column(name = &quot;applied_date&quot;, insertable = false, updatable = false)
+<span class="fc" id="L43">    private LocalDateTime appliedDate;</span>
+
+    @Column(name = &quot;withdraw_reason&quot;)
+<span class="fc" id="L46">    private String withdrawReason;</span>
+
+    @OneToMany(mappedBy = &quot;application&quot;, cascade = CascadeType.ALL, orphanRemoval = true)
+<span class="nc" id="L49">    private List&lt;ApplicationNote&gt; notes;</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="it"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ResumeController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RevHire_WebApplication</a> &gt; <a href="index.source.html" class="el_package">com.RevHire.controller</a> &gt; <span class="el_source">ResumeController.java</span></div><h1>ResumeController.java</h1><pre class="source lang-java linenums">package com.RevHire.controller;
+
+import com.RevHire.entity.*;
+import com.RevHire.repository.ResumeFileRepository;
+import com.RevHire.service.ResumeService;
+import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+@RestController
+@RequestMapping(&quot;/api/resume&quot;)
+@CrossOrigin(origins = &quot;*&quot;)
+<span class="fc" id="L29">@RequiredArgsConstructor</span>
+public class ResumeController {
+
+<span class="fc" id="L32">    private static final Logger logger = LogManager.getLogger(ResumeController.class);</span>
+
+    private final ResumeService resumeService;
+    private final ResumeFileRepository resumeFileRepo;
+
+
+    @PostMapping(&quot;/create&quot;)
+    public ResponseEntity&lt;Resume&gt; createResume(@RequestBody Resume resume) {
+<span class="fc" id="L40">        logger.info(&quot;Creating resume&quot;);</span>
+<span class="fc" id="L41">        return ResponseEntity.ok(resumeService.createResume(resume));</span>
+    }
+
+    @PutMapping(&quot;/update/{resumeId}&quot;)
+    public ResponseEntity&lt;Resume&gt; updateResume(@PathVariable Long resumeId, @RequestBody Resume resume) {
+<span class="nc" id="L46">        logger.info(&quot;Updating resume with id {}&quot;, resumeId);</span>
+<span class="nc" id="L47">        return ResponseEntity.ok(resumeService.updateResume(resumeId, resume));</span>
+    }
+
+    @DeleteMapping(&quot;/file/{fileId}&quot;)
+    public ResponseEntity&lt;String&gt; deleteResumeFile(@PathVariable Long fileId) {
+<span class="fc" id="L52">        logger.info(&quot;Deleting resume file with id {}&quot;, fileId);</span>
+
+        try {
+<span class="fc" id="L55">            resumeService.deleteResumeFile(fileId);</span>
+<span class="fc" id="L56">            return ResponseEntity.ok(&quot;Deleted&quot;);</span>
+<span class="nc" id="L57">        } catch (Exception e) {</span>
+<span class="nc" id="L58">            logger.error(&quot;Error deleting resume file {}&quot;, fileId, e);</span>
+<span class="nc" id="L59">            return ResponseEntity.status(500).body(e.getMessage());</span>
+        }
+    }
+
+    @GetMapping(&quot;/details/{userId}&quot;)
+    public ResponseEntity&lt;Resume&gt; getResumeDetails(@PathVariable Long userId) {
+<span class="fc" id="L65">        logger.info(&quot;Fetching resume details for userId {}&quot;, userId);</span>
+<span class="fc" id="L66">        Resume resume = resumeService.getResumeByUserId(userId);</span>
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">        return resume != null ? ResponseEntity.ok(resume) : ResponseEntity.notFound().build();</span>
+    }
+
+    @PostMapping(&quot;/education/add&quot;)
+    public ResponseEntity&lt;ResumeEducation&gt; addEducation(@RequestBody ResumeEducation education) {
+<span class="fc" id="L72">        logger.info(&quot;Adding education entry&quot;);</span>
+<span class="fc" id="L73">        return ResponseEntity.ok(resumeService.addEducation(education));</span>
+    }
+
+    @GetMapping(&quot;/education/{resumeId}&quot;)
+    public ResponseEntity&lt;List&lt;ResumeEducation&gt;&gt; getEducation(@PathVariable Long resumeId) {
+<span class="nc" id="L78">        logger.info(&quot;Fetching education list for resumeId {}&quot;, resumeId);</span>
+<span class="nc" id="L79">        return ResponseEntity.ok(resumeService.getEducationByResume(resumeId));</span>
+    }
+
+    @DeleteMapping(&quot;/education/delete/{educationId}&quot;)
+    public ResponseEntity&lt;String&gt; deleteEducation(@PathVariable Long educationId) {
+<span class="nc" id="L84">        logger.info(&quot;Deleting education with id {}&quot;, educationId);</span>
+<span class="nc" id="L85">        resumeService.deleteEducation(educationId);</span>
+<span class="nc" id="L86">        return ResponseEntity.ok(&quot;Education deleted successfully&quot;);</span>
+    }
+
+    @PostMapping(&quot;/experience/add&quot;)
+    public ResponseEntity&lt;ResumeExperience&gt; addExperience(@RequestBody ResumeExperience experience) {
+<span class="nc" id="L91">        logger.info(&quot;Adding experience entry&quot;);</span>
+<span class="nc" id="L92">        return ResponseEntity.ok(resumeService.addExperience(experience));</span>
+    }
+
+    @GetMapping(&quot;/experience/{resumeId}&quot;)
+    public ResponseEntity&lt;List&lt;ResumeExperience&gt;&gt; getExperience(@PathVariable Long resumeId) {
+<span class="nc" id="L97">        logger.info(&quot;Fetching experience list for resumeId {}&quot;, resumeId);</span>
+<span class="nc" id="L98">        return ResponseEntity.ok(resumeService.getExperienceByResume(resumeId));</span>
+    }
+
+    @DeleteMapping(&quot;/experience/delete/{experienceId}&quot;)
+    public ResponseEntity&lt;String&gt; deleteExperience(@PathVariable Long experienceId) {
+<span class="nc" id="L103">        logger.info(&quot;Deleting experience with id {}&quot;, experienceId);</span>
+<span class="nc" id="L104">        resumeService.deleteExperience(experienceId);</span>
+<span class="nc" id="L105">        return ResponseEntity.ok(&quot;Experience deleted successfully&quot;);</span>
+    }
+
+    @PostMapping(&quot;/skill/add&quot;)
+    public ResponseEntity&lt;ResumeSkill&gt; addSkill(@RequestBody ResumeSkill skill) {
+<span class="nc" id="L110">        logger.info(&quot;Adding skill&quot;);</span>
+<span class="nc" id="L111">        return ResponseEntity.ok(resumeService.addSkill(skill));</span>
+    }
+
+    @GetMapping(&quot;/skill/{resumeId}&quot;)
+    public ResponseEntity&lt;List&lt;ResumeSkill&gt;&gt; getSkills(@PathVariable Long resumeId) {
+<span class="nc" id="L116">        logger.info(&quot;Fetching skills for resumeId {}&quot;, resumeId);</span>
+<span class="nc" id="L117">        return ResponseEntity.ok(resumeService.getSkillsByResume(resumeId));</span>
+    }
+
+    @DeleteMapping(&quot;/skill/delete/{skillId}&quot;)
+    public ResponseEntity&lt;String&gt; deleteSkill(@PathVariable Long skillId) {
+<span class="nc" id="L122">        logger.info(&quot;Deleting skill with id {}&quot;, skillId);</span>
+<span class="nc" id="L123">        resumeService.deleteSkill(skillId);</span>
+<span class="nc" id="L124">        return ResponseEntity.ok(&quot;Skill deleted successfully&quot;);</span>
+    }
+
+    @PostMapping(&quot;/upload/{userId}&quot;)
+    public ResponseEntity&lt;?&gt; uploadFile(@PathVariable Long userId, @RequestParam(&quot;file&quot;) MultipartFile file) {
+<span class="fc" id="L129">        logger.info(&quot;Uploading resume file for userId {}&quot;, userId);</span>
+        try {
+<span class="fc" id="L131">            resumeService.saveResumeFile(userId, file);</span>
+<span class="fc" id="L132">            logger.info(&quot;File uploaded successfully for userId {}&quot;, userId);</span>
+<span class="fc" id="L133">            return ResponseEntity.ok().body(&quot;{\&quot;message\&quot;: \&quot;File uploaded successfully\&quot;}&quot;);</span>
+<span class="nc" id="L134">        } catch (Exception e) {</span>
+<span class="nc" id="L135">            logger.error(&quot;Error uploading file for userId {}&quot;, userId, e);</span>
+<span class="nc" id="L136">            return ResponseEntity.status(500).body(&quot;{\&quot;error\&quot;: \&quot;&quot; + e.getMessage() + &quot;\&quot;}&quot;);</span>
+        }
+    }
+
+    @GetMapping(&quot;/download/{fileId}&quot;)
+    public ResponseEntity&lt;Resource&gt; downloadResumeFile(@PathVariable Long fileId) {
+<span class="nc" id="L142">        logger.info(&quot;Downloading resume file {}&quot;, fileId);</span>
+<span class="nc" id="L143">        ResumeFile resumeFile = resumeFileRepo.findById(fileId).orElseThrow(() -&gt; new RuntimeException(&quot;File record not found&quot;));</span>
+
+        try {
+<span class="nc" id="L146">            Path path = Paths.get(resumeFile.getFilePath());</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">            if (!Files.exists(path)) {</span>
+<span class="nc" id="L148">                logger.error(&quot;Physical file missing at {}&quot;, path.toAbsolutePath());</span>
+<span class="nc" id="L149">                throw new RuntimeException(&quot;Physical file missing at: &quot; + path.toAbsolutePath());</span>
+            }
+
+<span class="nc" id="L152">            Resource resource = new UrlResource(path.toUri());</span>
+<span class="nc" id="L153">            return ResponseEntity.ok()</span>
+<span class="nc" id="L154">                    .contentType(MediaType.APPLICATION_PDF)</span>
+<span class="nc" id="L155">                    .header(HttpHeaders.CONTENT_DISPOSITION,</span>
+<span class="nc" id="L156">                            &quot;attachment; filename=\&quot;&quot; + resumeFile.getFileName() + &quot;\&quot;&quot;)</span>
+<span class="nc" id="L157">                    .body(resource);</span>
+
+<span class="nc" id="L159">        } catch (IOException e) {</span>
+<span class="nc" id="L160">            logger.error(&quot;Error reading file {}&quot;, fileId, e);</span>
+<span class="nc" id="L161">            throw new RuntimeException(&quot;Could not read file: &quot; + e.getMessage());</span>
+        }
+    }
+
+    @GetMapping(&quot;/page/{resumeId}&quot;)
+    public String viewResumePage(@PathVariable Long resumeId, Model model) {
+<span class="nc" id="L167">        Resume resume = resumeService.getResumeById(resumeId);</span>
+
+<span class="nc" id="L169">        model.addAttribute(&quot;resume&quot;, resume);</span>
+<span class="nc" id="L170">        model.addAttribute(&quot;profile&quot;, resume.getSeeker());</span>
+
+<span class="nc" id="L172">        model.addAttribute(&quot;educations&quot;, resumeService.getEducationByResume(resumeId));</span>
+<span class="nc" id="L173">        model.addAttribute(&quot;experiences&quot;, resumeService.getExperienceByResume(resumeId));</span>
+<span class="nc" id="L174">        model.addAttribute(&quot;skills&quot;, resumeService.getSkillsByResume(resumeId));</span>
+<span class="nc" id="L175">        model.addAttribute(&quot;resumeFiles&quot;, resume.getFiles());</span>
+
+<span class="nc" id="L177">        return &quot;view-resume&quot;;</span>
+    }
+
+    @GetMapping(&quot;/resume-pdf/{resumeId}&quot;)
+    public ResponseEntity&lt;byte[]&gt; generateResumePdf(@PathVariable Long resumeId) {
+<span class="fc" id="L182">        logger.info(&quot;Fetching resume PDF for resumeId {}&quot;, resumeId);</span>
+
+<span class="fc" id="L184">        Resume resume = resumeService.getResumeById(resumeId);</span>
+<span class="pc bpc" id="L185" title="1 of 2 branches missed.">        if (resume == null) {</span>
+<span class="nc" id="L186">            logger.error(&quot;Resume not found for resumeId {}&quot;, resumeId);</span>
+<span class="nc" id="L187">            throw new RuntimeException(&quot;Resume not found&quot;);</span>
+        }
+
+<span class="fc" id="L190">        List&lt;ResumeFile&gt; files = resume.getFiles();</span>
+<span class="pc bpc" id="L191" title="2 of 4 branches missed.">        if (files != null &amp;&amp; !files.isEmpty()) {</span>
+<span class="nc" id="L192">            ResumeFile latestFile = files.stream()</span>
+<span class="nc" id="L193">                    .sorted((f1, f2) -&gt; f2.getUploadedAt().compareTo(f1.getUploadedAt()))</span>
+<span class="nc" id="L194">                    .findFirst()</span>
+<span class="nc" id="L195">                    .get();</span>
+            try {
+<span class="nc" id="L197">                Path path = Paths.get(latestFile.getFilePath());</span>
+<span class="nc bnc" id="L198" title="All 2 branches missed.">                if (!Files.exists(path)) {</span>
+<span class="nc" id="L199">                    logger.warn(&quot;Uploaded resume file missing, fallback to generated PDF&quot;);</span>
+                } else {
+<span class="nc" id="L201">                    byte[] fileBytes = Files.readAllBytes(path);</span>
+<span class="nc" id="L202">                    HttpHeaders headers = new HttpHeaders();</span>
+<span class="nc" id="L203">                    headers.setContentType(MediaType.APPLICATION_PDF);</span>
+<span class="nc" id="L204">                    headers.setContentDispositionFormData(&quot;inline&quot;, latestFile.getFileName());</span>
+<span class="nc" id="L205">                    return new ResponseEntity&lt;&gt;(fileBytes, headers, HttpStatus.OK);</span>
+                }
+<span class="nc" id="L207">            } catch (IOException e) {</span>
+<span class="nc" id="L208">                logger.error(&quot;Error reading uploaded resume file&quot;, e);</span>
+<span class="nc" id="L209">            }</span>
+        }
+
+<span class="fc" id="L212">        logger.info(&quot;Generating PDF from ResumeBuilder for resumeId {}&quot;, resumeId);</span>
+<span class="fc" id="L213">        String html = resumeService.generateResumeHtml(resumeId);</span>
+<span class="fc" id="L214">        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();</span>
+
+        try {
+<span class="fc" id="L217">            PdfRendererBuilder builder = new PdfRendererBuilder();</span>
+<span class="fc" id="L218">            builder.withHtmlContent(html, null);</span>
+<span class="fc" id="L219">            builder.toStream(outputStream);</span>
+<span class="fc" id="L220">            builder.run();</span>
+<span class="nc" id="L221">        } catch (IOException e) {</span>
+<span class="nc" id="L222">            logger.error(&quot;Error generating PDF from ResumeBuilder&quot;, e);</span>
+<span class="nc" id="L223">            throw new RuntimeException(&quot;Error generating PDF&quot;, e);</span>
+<span class="fc" id="L224">        }</span>
+
+<span class="fc" id="L226">        byte[] pdfBytes = outputStream.toByteArray();</span>
+<span class="fc" id="L227">        HttpHeaders headers = new HttpHeaders();</span>
+<span class="fc" id="L228">        headers.setContentType(MediaType.APPLICATION_PDF);</span>
+<span class="fc" id="L229">        headers.setContentDispositionFormData(&quot;inline&quot;, &quot;resume.pdf&quot;);</span>
+
+<span class="fc" id="L231">        return new ResponseEntity&lt;&gt;(pdfBytes, headers, HttpStatus.OK);</span>
+    }
+
+    @GetMapping(&quot;/view/{fileId}&quot;)
+    public ResponseEntity&lt;Resource&gt; viewResume(@PathVariable Long fileId) {
+<span class="nc" id="L236">        logger.info(&quot;Viewing resume file {}&quot;, fileId);</span>
+
+<span class="nc" id="L238">        ResumeFile resumeFile = resumeFileRepo.findById(fileId).orElseThrow(() -&gt; new RuntimeException(&quot;File record not found&quot;));</span>
+
+        try {
+<span class="nc" id="L241">            Path path = Paths.get(resumeFile.getFilePath());</span>
+<span class="nc bnc" id="L242" title="All 2 branches missed.">            if (!Files.exists(path)) {</span>
+<span class="nc" id="L243">                logger.error(&quot;File missing at {}&quot;, path.toAbsolutePath());</span>
+<span class="nc" id="L244">                throw new RuntimeException(&quot;File missing: &quot; + path.toAbsolutePath());</span>
+            }
+
+<span class="nc" id="L247">            Resource resource = new UrlResource(path.toUri());</span>
+<span class="nc" id="L248">            return ResponseEntity.ok()</span>
+<span class="nc" id="L249">                    .contentType(MediaType.APPLICATION_PDF)</span>
+<span class="nc" id="L250">                    .header(HttpHeaders.CONTENT_DISPOSITION,</span>
+<span class="nc" id="L251">                            &quot;inline; filename=\&quot;&quot; + resumeFile.getFileName() + &quot;\&quot;&quot;)</span>
+<span class="nc" id="L252">                    .body(resource);</span>
+<span class="nc" id="L253">        } catch (IOException e) {</span>
+<span class="nc" id="L254">            logger.error(&quot;Error viewing file {}&quot;, fileId, e);</span>
+<span class="nc" id="L255">            throw new RuntimeException(&quot;Could not read file: &quot; + e.getMessage());</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

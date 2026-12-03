@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="it"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ResumeExperience.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RevHire_WebApplication</a> &gt; <a href="index.source.html" class="el_package">com.RevHire.entity</a> &gt; <span class="el_source">ResumeExperience.java</span></div><h1>ResumeExperience.java</h1><pre class="source lang-java linenums">package com.RevHire.entity;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Lob;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+
+@Entity
+@Table(name = &quot;RESUME_EXPERIENCE&quot;)
+<span class="pc" id="L18">@Getter @Setter</span>
+<span class="fc" id="L19">public class ResumeExperience {</span>
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = &quot;experience_id&quot;)
+<span class="nc" id="L24">    private Long experienceId;</span>
+
+    @ManyToOne
+    @JoinColumn(name = &quot;resume_id&quot;, nullable = false)
+    @JsonIgnore
+<span class="nc" id="L29">    private Resume resume;</span>
+
+    @Column(name = &quot;company_name&quot;)
+    @JsonIgnore
+<span class="nc" id="L33">    private String companyName;</span>
+
+<span class="nc" id="L35">    private String role;</span>
+<span class="nc" id="L36">    private Integer years;</span>
+
+    @Lob
+<span class="nc" id="L39">    private String description;</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,391 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="it"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JobSeekerController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RevHire_WebApplication</a> &gt; <a href="index.source.html" class="el_package">com.RevHire.controller</a> &gt; <span class="el_source">JobSeekerController.java</span></div><h1>JobSeekerController.java</h1><pre class="source lang-java linenums">package com.RevHire.controller;
+
+import com.RevHire.dto.ApplicationResponseDTO;
+import com.RevHire.dto.FavoriteJobDTO;
+import com.RevHire.dto.ResumeSaveDTO;
+import com.RevHire.entity.*;
+import com.RevHire.repository.*;
+import com.RevHire.service.JobSeekerService;
+import com.RevHire.service.impl.ApplicationServiceImpl;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.*;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+@RestController
+@RequestMapping(&quot;/api/jobseeker&quot;)
+<span class="fc" id="L25">@RequiredArgsConstructor</span>
+public class JobSeekerController {
+
+<span class="fc" id="L28">    private static final Logger logger = LogManager.getLogger(JobSeekerController.class);</span>
+
+    private final JobSeekerService jobSeekerService;
+    private final ResumeRepository resumeRepo;
+    private final FavoriteJobRepository favoriteJobRepo;
+    private final JobSeekerProfileRepository profileRepo;
+    private final ResumeEducationRepository educationRepo;
+    private final ResumeExperienceRepository experienceRepo;
+    private final ApplicationServiceImpl applicationService;
+    private final ResumeCertificationRepository certificationRepo;
+    private final ResumeProjectRepository projectRepo;
+    private final ResumeSkillRepository resumeSkillRepo;
+
+    @PostMapping(&quot;/profile/{userId}&quot;)
+    public ResponseEntity&lt;JobSeekerProfile&gt; createProfile(@PathVariable Long userId, @RequestBody JobSeekerProfile profile) {
+<span class="nc" id="L43">        logger.info(&quot;Creating profile for userId: {}&quot;, userId);</span>
+
+<span class="nc" id="L45">        return ResponseEntity.ok(jobSeekerService.createProfile(profile, userId));</span>
+    }
+
+    @GetMapping(&quot;/profile/{userId}&quot;)
+    public ResponseEntity&lt;?&gt; getProfile(@PathVariable Long userId) {
+<span class="fc" id="L50">        Optional&lt;JobSeekerProfile&gt; profileOpt = jobSeekerService.getProfile(userId);</span>
+
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">        if(profileOpt.isEmpty()) {</span>
+<span class="nc" id="L53">            return ResponseEntity.notFound().build();</span>
+        }
+
+<span class="fc" id="L56">        JobSeekerProfile profile = profileOpt.get();</span>
+<span class="fc" id="L57">        Map&lt;String,Object&gt; response = new HashMap&lt;&gt;();</span>
+
+<span class="fc" id="L59">        response.put(&quot;fullName&quot;, profile.getFullName());</span>
+<span class="fc" id="L60">        response.put(&quot;phone&quot;, profile.getPhone());</span>
+<span class="fc" id="L61">        response.put(&quot;location&quot;, profile.getLocation());</span>
+
+<span class="fc" id="L63">        Resume resume = resumeRepo</span>
+<span class="fc" id="L64">                .findTopBySeekerSeekerIdOrderByResumeIdDesc(profile.getSeekerId())</span>
+<span class="fc" id="L65">                .orElse(null);</span>
+
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">        if(resume != null){</span>
+<span class="nc" id="L68">            response.put(&quot;experience&quot;, resume.getObjective());</span>
+<span class="nc" id="L69">            List&lt;ResumeSkill&gt; skills = resumeSkillRepo.findByResumeResumeId(resume.getResumeId());</span>
+
+<span class="nc" id="L71">            response.put(&quot;skills&quot;, skills</span>
+<span class="nc" id="L72">                            .stream()</span>
+<span class="nc" id="L73">                            .map(ResumeSkill::getSkillName)</span>
+<span class="nc" id="L74">                            .reduce((a,b)-&gt;a+&quot;,&quot;+b)</span>
+<span class="nc" id="L75">                            .orElse(&quot;&quot;)</span>
+            );
+
+<span class="nc" id="L78">            List&lt;ResumeCertification&gt; certs = certificationRepo.findByResumeResumeId(resume.getResumeId());</span>
+
+<span class="nc" id="L80">            response.put(&quot;certifications&quot;, certs</span>
+<span class="nc" id="L81">                            .stream()</span>
+<span class="nc" id="L82">                            .map(ResumeCertification::getCertificationName)</span>
+<span class="nc" id="L83">                            .reduce((a,b)-&gt;a+&quot;,&quot;+b)</span>
+<span class="nc" id="L84">                            .orElse(&quot;&quot;)</span>
+            );
+
+<span class="nc" id="L87">            List&lt;ResumeEducation&gt; edus = educationRepo.findByResumeResumeId(resume.getResumeId());</span>
+
+<span class="nc bnc" id="L89" title="All 2 branches missed.">            if(!edus.isEmpty()){</span>
+<span class="nc" id="L90">                ResumeEducation e = edus.get(0);</span>
+<span class="nc" id="L91">                response.put(&quot;education&quot;, e.getDegree()+&quot; - &quot;+e.getInstitution());</span>
+            }
+        }
+<span class="fc" id="L94">        return ResponseEntity.ok(response);</span>
+    }
+
+    @PutMapping(&quot;/profile/{userId}&quot;)
+    public ResponseEntity&lt;?&gt; updateProfile(@PathVariable Long userId, @RequestBody Map&lt;String,Object&gt; data) {
+
+<span class="fc" id="L100">        JobSeekerProfile profile = profileRepo.findByUserUserId(userId).orElseGet(() -&gt; {</span>
+<span class="nc" id="L101">                    JobSeekerProfile newProfile = new JobSeekerProfile();</span>
+
+<span class="nc" id="L103">                    User user = new User();</span>
+<span class="nc" id="L104">                    user.setUserId(userId);</span>
+
+<span class="nc" id="L106">                    newProfile.setUser(user);</span>
+<span class="nc" id="L107">                    return newProfile;</span>
+                });
+
+<span class="fc" id="L110">        profile.setFullName((String) data.get(&quot;fullName&quot;));</span>
+<span class="fc" id="L111">        profile.setPhone((String) data.get(&quot;phone&quot;));</span>
+<span class="fc" id="L112">        profile.setLocation((String) data.get(&quot;location&quot;));</span>
+
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">        if(data.get(&quot;employmentStatus&quot;) != null){</span>
+<span class="nc" id="L115">            profile.setCurrentEmploymentStatus((String) data.get(&quot;employmentStatus&quot;));</span>
+<span class="nc" id="L116">            profile.setTotalExperience(parseExperience((String) data.get(&quot;employmentStatus&quot;)));</span>
+        }
+<span class="fc" id="L118">        profileRepo.save(profile);</span>
+
+<span class="fc" id="L120">        Resume resume = resumeRepo</span>
+<span class="fc" id="L121">                .findTopBySeekerSeekerIdOrderByResumeIdDesc(profile.getSeekerId())</span>
+<span class="fc" id="L122">                .orElseGet(() -&gt; {</span>
+<span class="nc" id="L123">                    Resume r = new Resume();</span>
+<span class="nc" id="L124">                    r.setSeeker(profile);</span>
+<span class="nc" id="L125">                    return resumeRepo.save(r);</span>
+                });
+
+<span class="fc" id="L128">        resume.setObjective((String) data.get(&quot;experience&quot;));</span>
+<span class="fc" id="L129">        resumeRepo.save(resume);</span>
+
+<span class="fc" id="L131">        int completion = calculateProfileCompletion(profile, resume);</span>
+<span class="fc" id="L132">        profile.setProfileCompletion(completion);</span>
+<span class="fc" id="L133">        profileRepo.save(profile);</span>
+
+<span class="fc" id="L135">        Long resumeId = resume.getResumeId();</span>
+
+<span class="fc" id="L137">        resumeSkillRepo.deleteByResumeResumeId(resumeId);</span>
+<span class="fc" id="L138">        String skillsStr = (String) data.get(&quot;skills&quot;);</span>
+<span class="pc bpc" id="L139" title="1 of 2 branches missed.">        if(skillsStr != null){</span>
+<span class="nc bnc" id="L140" title="All 2 branches missed.">            for(String s : skillsStr.split(&quot;,&quot;)){</span>
+<span class="nc" id="L141">                ResumeSkill skill = new ResumeSkill();</span>
+<span class="nc" id="L142">                skill.setResume(resume);</span>
+<span class="nc" id="L143">                skill.setSkillName(s.trim());</span>
+<span class="nc" id="L144">                resumeSkillRepo.save(skill);</span>
+            }
+        }
+
+<span class="fc" id="L148">        certificationRepo.deleteByResumeResumeId(resumeId);</span>
+<span class="fc" id="L149">        String certStr = (String) data.get(&quot;certifications&quot;);</span>
+<span class="pc bpc" id="L150" title="1 of 2 branches missed.">        if(certStr != null){</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">            for(String c : certStr.split(&quot;,&quot;)){</span>
+<span class="nc" id="L152">                ResumeCertification cert = new ResumeCertification();</span>
+<span class="nc" id="L153">                cert.setResume(resume);</span>
+<span class="nc" id="L154">                cert.setCertificationName(c.trim());</span>
+<span class="nc" id="L155">                certificationRepo.save(cert);</span>
+            }
+        }
+
+<span class="fc" id="L159">        educationRepo.deleteByResumeResumeId(resumeId);</span>
+<span class="fc" id="L160">        String educationVal = (String) data.get(&quot;education&quot;);</span>
+
+<span class="pc bpc" id="L162" title="3 of 4 branches missed.">        if(educationVal != null &amp;&amp; !educationVal.isEmpty()){</span>
+<span class="nc" id="L163">            ResumeEducation edu = new ResumeEducation();</span>
+<span class="nc" id="L164">            edu.setResume(resume);</span>
+
+<span class="nc bnc" id="L166" title="All 2 branches missed.">            if(educationVal.contains(&quot; - &quot;)){</span>
+<span class="nc" id="L167">                String[] parts = educationVal.split(&quot; - &quot;);</span>
+<span class="nc" id="L168">                edu.setDegree(parts[0]);</span>
+<span class="nc" id="L169">                edu.setInstitution(parts[1]);</span>
+<span class="nc" id="L170">            }else{</span>
+<span class="nc" id="L171">                edu.setDegree(educationVal);</span>
+<span class="nc" id="L172">                edu.setInstitution(&quot;&quot;);</span>
+            }
+
+<span class="nc" id="L175">            educationRepo.save(edu);</span>
+        }
+
+<span class="fc" id="L178">        return ResponseEntity.ok(Map.of(&quot;message&quot;,&quot;Profile updated successfully&quot;</span>
+        ));
+    }
+
+    @PostMapping(&quot;/resume/upload/{userId}&quot;)
+    public ResponseEntity&lt;?&gt; uploadResume(@PathVariable Long userId, @RequestParam(&quot;file&quot;) MultipartFile file) {
+<span class="fc" id="L184">        logger.info(&quot;Uploading resume for userId {}&quot;, userId);</span>
+
+        try {
+<span class="pc bpc" id="L187" title="1 of 2 branches missed.">            if (file.getSize() &gt; 2 * 1024 * 1024) {</span>
+<span class="nc" id="L188">                logger.warn(&quot;File size exceeds limit for userId {}&quot;, userId);</span>
+<span class="nc" id="L189">                return ResponseEntity.badRequest().body(Map.of(&quot;error&quot;, &quot;File size must be less than 2MB&quot;));</span>
+            }
+
+<span class="fc" id="L192">            ResumeFile savedFile = jobSeekerService.uploadResumeFile(userId, file);</span>
+<span class="fc" id="L193">            logger.info(&quot;Resume uploaded successfully: {}&quot;, savedFile.getFileName());</span>
+<span class="fc" id="L194">            return ResponseEntity.ok(Map.of(&quot;message&quot;, &quot;Resume uploaded successfully&quot;, &quot;fileName&quot;, savedFile.getFileName()));</span>
+
+<span class="nc" id="L196">        } catch (Exception e) {</span>
+<span class="nc" id="L197">            logger.error(&quot;Resume upload failed for userId {}&quot;, userId, e);</span>
+<span class="nc" id="L198">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(&quot;error&quot;, e.getMessage()));</span>
+        }
+    }
+
+    @PostMapping(&quot;/favorites/{seekerId}/{jobId}&quot;)
+    public ResponseEntity&lt;?&gt; addFavorite(@PathVariable Long seekerId, @PathVariable Long jobId) {
+<span class="fc" id="L204">        logger.info(&quot;Adding favorite job {} for seeker {}&quot;, jobId, seekerId);</span>
+
+        try {
+<span class="nc" id="L207">            jobSeekerService.addFavoriteJob(seekerId, jobId);</span>
+<span class="nc" id="L208">            return ResponseEntity.ok(Map.of(</span>
+                    &quot;status&quot;, &quot;success&quot;,
+                    &quot;message&quot;, &quot;Job added to favorites successfully&quot;,
+                    &quot;jobId&quot;, jobId
+            ));
+<span class="fc" id="L213">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L214">            logger.warn(&quot;Job already saved: jobId {}&quot;, jobId);</span>
+<span class="fc" id="L215">            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(</span>
+                    &quot;status&quot;, &quot;error&quot;,
+                    &quot;message&quot;, &quot;This job is already in your saved list.&quot;
+            ));
+        }
+    }
+
+    @GetMapping(&quot;/favorites/{seekerId}&quot;)
+    public ResponseEntity&lt;List&lt;FavoriteJobDTO&gt;&gt; getFavorites(@PathVariable Long seekerId) {
+<span class="nc" id="L224">        logger.info(&quot;Fetching favorite jobs for seekerId {}&quot;, seekerId);</span>
+<span class="nc" id="L225">        List&lt;FavoriteJobDTO&gt; favorites = jobSeekerService.getFavorites(seekerId);</span>
+<span class="nc" id="L226">        return ResponseEntity.ok(favorites);</span>
+    }
+
+    @DeleteMapping(&quot;/favorites/{favId}&quot;)
+    public void removeFavorite(@PathVariable Long favId) {
+<span class="nc" id="L231">        logger.warn(&quot;Removing favorite job with id {}&quot;, favId);</span>
+<span class="nc" id="L232">        jobSeekerService.removeFavoriteJob(favId);</span>
+<span class="nc" id="L233">    }</span>
+
+    @GetMapping(&quot;/dashboard/{userId}&quot;)
+    public ResponseEntity&lt;?&gt; getDashboard(@PathVariable Long userId) {
+<span class="fc" id="L237">        logger.info(&quot;Loading dashboard for userId {}&quot;, userId);</span>
+<span class="pc" id="L238">        JobSeekerProfile profile = profileRepo.findByUserUserId(userId).orElseThrow(() -&gt; new RuntimeException(&quot;Profile not found&quot;));</span>
+
+<span class="fc" id="L240">        Long seekerId = profile.getSeekerId();</span>
+<span class="fc" id="L241">        long savedJobs = favoriteJobRepo.countBySeekerSeekerId(seekerId);</span>
+
+<span class="fc" id="L243">        List&lt;ApplicationResponseDTO&gt; applications = applicationService.getApplicationsBySeeker(seekerId);</span>
+
+<span class="fc" id="L245">        int totalApps = applications.size();</span>
+
+<span class="fc" id="L247">        List&lt;ApplicationResponseDTO&gt; recent = applications.stream().limit(5).toList();</span>
+
+<span class="pc bpc" id="L249" title="1 of 2 branches missed.">        int score = profile.getProfileCompletion() != null ? profile.getProfileCompletion() : 0;</span>
+
+<span class="fc" id="L251">        Optional&lt;Resume&gt; resumeOpt = resumeRepo.findTopBySeekerSeekerIdOrderByResumeIdDesc(seekerId);</span>
+
+<span class="pc bpc" id="L253" title="1 of 2 branches missed.">        if (resumeOpt.isPresent()) {</span>
+<span class="nc" id="L254">            score = calculateProfileCompletion(profile, resumeOpt.get());</span>
+<span class="nc" id="L255">            profile.setProfileCompletion(score);</span>
+<span class="nc" id="L256">            profileRepo.save(profile);</span>
+        }
+
+<span class="fc" id="L259">        return ResponseEntity.ok(Map.of(</span>
+<span class="fc" id="L260">                &quot;profileScore&quot;, score,</span>
+<span class="fc" id="L261">                &quot;totalApplications&quot;, totalApps,</span>
+<span class="fc" id="L262">                &quot;savedJobs&quot;, savedJobs,</span>
+                &quot;recentApplications&quot;, recent
+        ));
+    }
+
+    private int parseExperience(String status){
+<span class="nc bnc" id="L268" title="All 6 branches missed.">        switch(status){</span>
+            case &quot;Fresher&quot;:
+<span class="nc" id="L270">                return 0;</span>
+            case &quot;0-2 Years Experience&quot;:
+<span class="nc" id="L272">                return 1;</span>
+            case &quot;3-5 Years Experience&quot;:
+<span class="nc" id="L274">                return 4;</span>
+            case &quot;6-10 Years Experience&quot;:
+<span class="nc" id="L276">                return 8;</span>
+            case &quot;10+ Years Experience&quot;:
+<span class="nc" id="L278">                return 12;</span>
+<span class="nc" id="L279">            default: return 0;</span>
+        }
+    }
+
+    private int calculateProfileCompletion(JobSeekerProfile profile, Resume resume) {
+<span class="fc" id="L284">        int score = 0;</span>
+<span class="pc bpc" id="L285" title="2 of 4 branches missed.">        if(profile.getFullName()!=null &amp;&amp; !profile.getFullName().isEmpty())</span>
+<span class="fc" id="L286">            score += 10;</span>
+
+<span class="pc bpc" id="L288" title="2 of 4 branches missed.">        if(profile.getPhone()!=null &amp;&amp; !profile.getPhone().isEmpty())</span>
+<span class="fc" id="L289">            score += 10;</span>
+
+<span class="pc bpc" id="L291" title="2 of 4 branches missed.">        if(profile.getLocation()!=null &amp;&amp; !profile.getLocation().isEmpty())</span>
+<span class="fc" id="L292">            score += 10;</span>
+
+<span class="pc bpc" id="L294" title="2 of 4 branches missed.">        if(resume.getObjective()!=null &amp;&amp; !resume.getObjective().isEmpty())</span>
+<span class="fc" id="L295">            score += 10;</span>
+
+<span class="pc bpc" id="L297" title="1 of 2 branches missed.">        if(!educationRepo.findByResumeResumeId(resume.getResumeId()).isEmpty())</span>
+<span class="nc" id="L298">            score += 15;</span>
+
+<span class="pc bpc" id="L300" title="1 of 2 branches missed.">        if(!experienceRepo.findByResumeResumeId(resume.getResumeId()).isEmpty())</span>
+<span class="nc" id="L301">            score += 15;</span>
+
+<span class="pc bpc" id="L303" title="1 of 2 branches missed.">        if(!projectRepo.findByResumeResumeId(resume.getResumeId()).isEmpty())</span>
+<span class="nc" id="L304">            score += 10;</span>
+
+<span class="pc bpc" id="L306" title="1 of 2 branches missed.">        if(!resumeSkillRepo.findByResumeResumeId(resume.getResumeId()).isEmpty())</span>
+<span class="nc" id="L307">            score += 10;</span>
+
+<span class="pc bpc" id="L309" title="1 of 2 branches missed.">        if(!certificationRepo.findByResumeResumeId(resume.getResumeId()).isEmpty())</span>
+<span class="nc" id="L310">            score += 10;</span>
+
+<span class="fc" id="L312">        return score;</span>
+    }
+
+    @PostMapping(&quot;/resume/save/{userId}&quot;)
+    public ResponseEntity&lt;?&gt; saveResume(@PathVariable Long userId, @RequestBody ResumeSaveDTO dto) {
+        try {
+<span class="nc" id="L318">            JobSeekerProfile profile = profileRepo.findByUserUserId(userId).orElseThrow(() -&gt; new RuntimeException(&quot;Profile not found&quot;));</span>
+
+<span class="nc" id="L320">            Resume resume = resumeRepo.findTopBySeekerSeekerIdOrderByResumeIdDesc(profile.getSeekerId())</span>
+<span class="nc" id="L321">                    .orElseGet(() -&gt; {</span>
+<span class="nc" id="L322">                        Resume r = new Resume();</span>
+<span class="nc" id="L323">                        r.setSeeker(profile);</span>
+<span class="nc" id="L324">                        return resumeRepo.save(r);</span>
+                    });
+
+<span class="nc" id="L327">            resume.setObjective(dto.getObjective());</span>
+<span class="nc" id="L328">            resumeRepo.save(resume);</span>
+<span class="nc" id="L329">            Long resumeId = resume.getResumeId();</span>
+
+<span class="nc" id="L331">            resumeSkillRepo.deleteByResumeResumeId(resumeId);</span>
+
+<span class="nc bnc" id="L333" title="All 2 branches missed.">            for(String skill : dto.getSkills()){</span>
+<span class="nc" id="L334">                ResumeSkill s = new ResumeSkill();</span>
+<span class="nc" id="L335">                s.setResume(resume);</span>
+<span class="nc" id="L336">                s.setSkillName(skill);</span>
+<span class="nc" id="L337">                resumeSkillRepo.save(s);</span>
+<span class="nc" id="L338">            }</span>
+
+<span class="nc" id="L340">            educationRepo.deleteByResumeResumeId(resumeId);</span>
+<span class="nc" id="L341">            dto.getEducations().forEach(e -&gt; {</span>
+<span class="nc" id="L342">                ResumeEducation edu = new ResumeEducation();</span>
+<span class="nc" id="L343">                edu.setResume(resume);</span>
+<span class="nc" id="L344">                edu.setInstitution(e.getInstitution());</span>
+<span class="nc" id="L345">                edu.setDegree(e.getDegree());</span>
+<span class="nc" id="L346">                educationRepo.save(edu);</span>
+<span class="nc" id="L347">            });</span>
+
+<span class="nc" id="L349">            experienceRepo.deleteByResumeResumeId(resumeId);</span>
+<span class="nc" id="L350">            dto.getExperiences().forEach(e -&gt; {</span>
+<span class="nc" id="L351">                ResumeExperience exp = new ResumeExperience();</span>
+<span class="nc" id="L352">                exp.setResume(resume);</span>
+<span class="nc" id="L353">                exp.setCompanyName(e.getCompanyName());</span>
+<span class="nc" id="L354">                exp.setRole(e.getRole());</span>
+<span class="nc" id="L355">                experienceRepo.save(exp);</span>
+<span class="nc" id="L356">            });</span>
+
+<span class="nc" id="L358">            projectRepo.deleteByResumeResumeId(resumeId);</span>
+<span class="nc" id="L359">            dto.getProjects().forEach(p -&gt; {</span>
+<span class="nc" id="L360">                ResumeProject proj = new ResumeProject();</span>
+<span class="nc" id="L361">                proj.setResume(resume);</span>
+<span class="nc" id="L362">                proj.setProjectTitle(p.getProjectTitle());</span>
+<span class="nc" id="L363">                proj.setTechnologies(p.getTechnologies());</span>
+<span class="nc" id="L364">                proj.setProjectLink(p.getProjectLink());</span>
+<span class="nc" id="L365">                proj.setDescription(p.getDescription());</span>
+<span class="nc" id="L366">                projectRepo.save(proj);</span>
+
+<span class="nc" id="L368">            });</span>
+
+<span class="nc" id="L370">            certificationRepo.deleteByResumeResumeId(resumeId);</span>
+<span class="nc" id="L371">            dto.getCertifications().forEach(c -&gt; {</span>
+<span class="nc" id="L372">                ResumeCertification cert = new ResumeCertification();</span>
+<span class="nc" id="L373">                cert.setResume(resume);</span>
+<span class="nc" id="L374">                cert.setCertificationName(c.getCertificationName());</span>
+<span class="nc" id="L375">                cert.setCompany(c.getCompany());</span>
+<span class="nc" id="L376">                certificationRepo.save(cert);</span>
+<span class="nc" id="L377">            });</span>
+
+<span class="nc" id="L379">            int completion = calculateProfileCompletion(profile, resume);</span>
+<span class="nc" id="L380">            profile.setProfileCompletion(completion);</span>
+<span class="nc" id="L381">            profileRepo.save(profile);</span>
+
+<span class="nc" id="L383">            return ResponseEntity.ok(Map.of(&quot;message&quot;,&quot;Resume saved successfully&quot;));</span>
+
+<span class="nc" id="L385">        } catch(Exception e){</span>
+<span class="nc" id="L386">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(&quot;error&quot;,e.getMessage()));</span>
+        }
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="it"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JobController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RevHire_WebApplication</a> &gt; <a href="index.source.html" class="el_package">com.RevHire.controller</a> &gt; <span class="el_source">JobController.java</span></div><h1>JobController.java</h1><pre class="source lang-java linenums">package com.RevHire.controller;
+
+import java.util.List;
+import java.util.ArrayList;
+
+import com.RevHire.dto.JobDTO;
+import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
+import com.RevHire.entity.Job;
+import com.RevHire.service.JobService;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+@Controller
+@RequestMapping(&quot;/jobs&quot;)
+<span class="fc" id="L22">@RequiredArgsConstructor</span>
+public class JobController {
+
+<span class="fc" id="L25">    private static final Logger logger = LogManager.getLogger(JobController.class);</span>
+
+    private final JobService jobService;
+
+    @GetMapping
+    @ResponseBody
+    public List&lt;JobDTO&gt; viewAllJobs() {
+<span class="nc" id="L32">        logger.info(&quot;Fetching all open jobs&quot;);</span>
+<span class="nc" id="L33">        return jobService.getAllOpenJobs();</span>
+    }
+
+    @GetMapping(&quot;/create&quot;)
+    public String showCreateJobPage(HttpSession session, Model model) {
+<span class="fc" id="L38">        logger.info(&quot;Opening create job page&quot;);</span>
+
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (session.getAttribute(&quot;loggedInUser&quot;) == null) {</span>
+<span class="fc" id="L41">            logger.warn(&quot;Unauthorized access to create job page&quot;);</span>
+<span class="fc" id="L42">            return &quot;redirect:/auth/login&quot;;</span>
+        }
+<span class="fc" id="L44">        return &quot;employer/jobs/create-job&quot;;</span>
+    }
+
+    @PostMapping(&quot;/create/{userId}&quot;)
+    @ResponseBody
+    public ResponseEntity&lt;?&gt; createJob(@PathVariable Long userId, @RequestBody Job job) {
+<span class="fc" id="L50">        logger.info(&quot;Creating job '{}' for userId {}&quot;, job.getTitle(), userId);</span>
+<span class="fc" id="L51">        return ResponseEntity.ok(jobService.createJob(job, userId));</span>
+    }
+
+    @GetMapping(&quot;/search&quot;)
+    public String searchJobs(
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String location,
+            @RequestParam(required = false) Integer experience,
+            @RequestParam(required = false) String companyName,
+            @RequestParam(required = false) Double minSalary,
+            @RequestParam(required = false) Double maxSalary,
+            @RequestParam(required = false) String jobType,
+            @RequestParam(required = false) String sort,
+            Model model
+    ) {
+<span class="fc" id="L66">        logger.info(&quot;Searching jobs with filters: title={}, location={}, experience={}, company={}, jobType={}&quot;, title, location, experience, companyName, jobType);</span>
+
+<span class="fc" id="L68">        List&lt;JobDTO&gt; jobs = new ArrayList&lt;&gt;(jobService.searchJobs(</span>
+                title,
+                location,
+                experience,
+                companyName,
+                minSalary,
+                maxSalary,
+                jobType
+        ));
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">        if (sort != null) {</span>
+<span class="nc" id="L78">            logger.debug(&quot;Sorting jobs by {}&quot;, sort);</span>
+<span class="nc bnc" id="L79" title="All 4 branches missed.">            switch (sort) {</span>
+                case &quot;company&quot;:
+<span class="nc" id="L81">                    jobs.sort((a, b) -&gt; a.getCompanyName().compareToIgnoreCase(b.getCompanyName()));</span>
+<span class="nc" id="L82">                    break;</span>
+
+                case &quot;salary&quot;:
+<span class="nc" id="L85">                    jobs.sort((a, b) -&gt; {</span>
+<span class="nc bnc" id="L86" title="All 4 branches missed.">                        if (a.getSalaryMax() == null &amp;&amp; b.getSalaryMax() == null) return 0;</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">                        if (a.getSalaryMax() == null) return -1;</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">                        if (b.getSalaryMax() == null) return 1;</span>
+<span class="nc" id="L89">                        return a.getSalaryMax().compareTo(b.getSalaryMax());</span>
+                    });
+<span class="nc" id="L91">                    break;</span>
+
+                case &quot;jobType&quot;:
+<span class="nc" id="L94">                    jobs.sort((a, b) -&gt;</span>
+<span class="nc" id="L95">                            a.getJobType().compareToIgnoreCase(b.getJobType())</span>
+                    );
+                    break;
+            }
+        }
+<span class="fc" id="L100">        model.addAttribute(&quot;jobs&quot;, jobs);</span>
+<span class="fc" id="L101">        logger.info(&quot;Search completed. Total jobs found: {}&quot;, jobs.size());</span>
+<span class="fc" id="L102">        return &quot;jobs/search-results&quot;;</span>
+    }
+
+    @GetMapping(&quot;/manage&quot;)
+    public String showManageJobsPage(HttpSession session) {
+<span class="fc" id="L107">        logger.info(&quot;Opening manage jobs page&quot;);</span>
+
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (session.getAttribute(&quot;loggedInUser&quot;) == null) {</span>
+<span class="fc" id="L110">            logger.warn(&quot;Unauthorized access to manage jobs page&quot;);</span>
+<span class="fc" id="L111">            return &quot;redirect:/auth/login&quot;;</span>
+        }
+
+<span class="fc" id="L114">        return &quot;employer/jobs/manage-jobs&quot;;</span>
+    }
+
+    @GetMapping(&quot;/jobs/{userId}&quot;)
+    @ResponseBody
+    public ResponseEntity&lt;List&lt;JobDTO&gt;&gt; getEmployerJobs(@PathVariable Long userId, @RequestParam(required = false) String sort) {
+<span class="fc" id="L120">        logger.info(&quot;Fetching jobs for employer userId {} with sort {}&quot;, userId, sort);</span>
+
+<span class="fc" id="L122">        return ResponseEntity.ok(jobService.getEmployerJobsSorted(userId, sort));</span>
+    }
+
+    @DeleteMapping(&quot;/jobs/{jobId}&quot;)
+    @ResponseBody
+    public ResponseEntity&lt;?&gt; deleteJob(@PathVariable Long jobId) {
+<span class="fc" id="L128">        logger.warn(&quot;Deleting job with ID {}&quot;, jobId);</span>
+<span class="fc" id="L129">        jobService.deleteJob(jobId);</span>
+<span class="fc" id="L130">        return ResponseEntity.ok(&quot;Deleted successfully&quot;);</span>
+    }
+
+        @PutMapping(&quot;/jobs/toggle/{jobId}&quot;)
+    @ResponseBody
+    public ResponseEntity&lt;JobDTO&gt; toggleJob(@PathVariable Long jobId) {
+<span class="fc" id="L136">        logger.info(&quot;Toggling job status for jobId {}&quot;, jobId);</span>
+<span class="fc" id="L137">        return ResponseEntity.ok(jobService.toggleJobStatus(jobId));</span>
+    }
+
+    @GetMapping(&quot;/jobs/edit/{jobId}&quot;)
+    public String showEditJobPage(@PathVariable Long jobId, Model model, HttpSession session) {
+<span class="fc" id="L142">        logger.info(&quot;Opening edit job page for jobId {}&quot;, jobId);</span>
+
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (session.getAttribute(&quot;loggedInUser&quot;) == null) {</span>
+<span class="fc" id="L145">            logger.warn(&quot;Unauthorized access to edit job page&quot;);</span>
+<span class="fc" id="L146">            return &quot;redirect:/auth/login&quot;;</span>
+        }
+
+<span class="fc" id="L149">        model.addAttribute(&quot;jobId&quot;, jobId);</span>
+<span class="fc" id="L150">        return &quot;employer/jobs/edit-job&quot;;</span>
+    }
+
+    @GetMapping(&quot;/get/{jobId}&quot;)
+    @ResponseBody
+    public ResponseEntity&lt;JobDTO&gt; getJobById(@PathVariable Long jobId) {
+<span class="fc" id="L156">        logger.info(&quot;Fetching job details for jobId {}&quot;, jobId);</span>
+<span class="fc" id="L157">        return ResponseEntity.ok(jobService.getJobById(jobId));</span>
+    }
+
+    @PutMapping(&quot;/update/{jobId}&quot;)
+    @ResponseBody
+    public ResponseEntity&lt;?&gt; updateJob(@PathVariable Long jobId, @RequestBody Job job) {
+<span class="fc" id="L163">        logger.info(&quot;Updating job with ID {}&quot;, jobId);</span>
+<span class="fc" id="L164">        return ResponseEntity.ok(jobService.updateJob(jobId, job));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

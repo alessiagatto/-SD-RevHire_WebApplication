@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="it"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JobSeekerServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RevHire_WebApplication</a> &gt; <a href="index.source.html" class="el_package">com.RevHire.service.impl</a> &gt; <span class="el_source">JobSeekerServiceImpl.java</span></div><h1>JobSeekerServiceImpl.java</h1><pre class="source lang-java linenums">package com.RevHire.service.impl;
+
+import com.RevHire.dto.FavoriteJobDTO;
+import com.RevHire.dto.JobDTO;
+import com.RevHire.entity.*;
+import com.RevHire.repository.*;
+import com.RevHire.service.JobSeekerService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import java.io.File;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+@Transactional
+<span class="fc" id="L22">@RequiredArgsConstructor</span>
+public class JobSeekerServiceImpl implements JobSeekerService {
+
+<span class="fc" id="L25">    private static final Logger logger = LogManager.getLogger(JobSeekerServiceImpl.class);</span>
+
+    private final JobSeekerProfileRepository profileRepo;
+    private final ResumeRepository resumeRepo;
+    private final ResumeFileRepository resumeFileRepo;
+    private final FavoriteJobRepository favoriteJobRepo;
+    private final NotificationRepository notificationRepo;
+    private final UserRepository userRepo;
+    private final JobRepository jobRepo;
+    private final ResumeSkillRepository resumeSkillRepo;
+    private final JobSeekerProfileRepository seekerRepository;
+
+    @Override
+    public JobSeekerProfile createProfile(JobSeekerProfile profile, Long userId) {
+<span class="fc" id="L39">        logger.info(&quot;Creating profile for userId: {}&quot;, userId);</span>
+
+<span class="fc" id="L41">        User user = userRepo.findById(userId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L42">                    logger.error(&quot;User not found with ID: {}&quot;, userId);</span>
+<span class="fc" id="L43">                    return new RuntimeException(&quot;User not found with ID: &quot; + userId);</span>
+                });
+
+<span class="fc" id="L46">        profile.setUser(user);</span>
+<span class="fc" id="L47">        JobSeekerProfile savedProfile = profileRepo.save(profile);</span>
+<span class="fc" id="L48">        logger.info(&quot;Profile created successfully for userId: {}&quot;, userId);</span>
+
+<span class="fc" id="L50">        return savedProfile;</span>
+    }
+
+    @Override
+    public Optional&lt;JobSeekerProfile&gt; getProfile(Long userId) {
+<span class="nc" id="L55">        logger.info(&quot;Fetching profile for userId: {}&quot;, userId);</span>
+<span class="nc" id="L56">        return Optional.ofNullable(profileRepo.findByUserUserId(userId).orElse(null));</span>
+    }
+
+    @Override
+    public JobSeekerProfile updateProfile(Long profileId, JobSeekerProfile profile) {
+<span class="fc" id="L61">        logger.info(&quot;Updating profile with ID: {}&quot;, profileId);</span>
+
+<span class="fc" id="L63">        JobSeekerProfile existing = profileRepo.findById(profileId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L64">                    logger.error(&quot;Profile not found with ID: {}&quot;, profileId);</span>
+<span class="fc" id="L65">                    return new RuntimeException(&quot;Profile not found&quot;);</span>
+                });
+
+<span class="fc" id="L68">        existing.setFullName(profile.getFullName());</span>
+<span class="fc" id="L69">        existing.setPhone(profile.getPhone());</span>
+<span class="fc" id="L70">        existing.setLocation(profile.getLocation());</span>
+<span class="fc" id="L71">        existing.setCurrentEmploymentStatus(profile.getCurrentEmploymentStatus());</span>
+<span class="fc" id="L72">        existing.setTotalExperience(profile.getTotalExperience());</span>
+<span class="fc" id="L73">        existing.setProfileCompletion(profile.getProfileCompletion());</span>
+
+<span class="fc" id="L75">        JobSeekerProfile updated = profileRepo.save(existing);</span>
+<span class="fc" id="L76">        logger.info(&quot;Profile updated successfully with ID: {}&quot;, profileId);</span>
+<span class="fc" id="L77">        return updated;</span>
+    }
+
+    @Override
+    public Resume getOrCreateResume(Long userId) {
+<span class="fc" id="L82">        logger.info(&quot;Fetching or creating resume for userId: {}&quot;, userId);</span>
+
+<span class="fc" id="L84">        JobSeekerProfile profile = profileRepo.findByUserUserId(userId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L85">                    logger.error(&quot;Profile not found for userId: {}&quot;, userId);</span>
+<span class="fc" id="L86">                    return new RuntimeException(&quot;Profile not found. Create profile first.&quot;);</span>
+                });
+
+<span class="fc" id="L89">        return resumeRepo.findBySeekerSeekerId(profile.getSeekerId()).orElseGet(() -&gt; {</span>
+<span class="fc" id="L90">                    logger.info(&quot;Creating new resume for seekerId: {}&quot;, profile.getSeekerId());</span>
+<span class="fc" id="L91">                    Resume newResume = new Resume();</span>
+<span class="fc" id="L92">                    newResume.setSeeker(profile);</span>
+<span class="fc" id="L93">                    return resumeRepo.save(newResume);</span>
+                });
+    }
+
+    @Override
+    public ResumeFile uploadResumeFile(Long userId, MultipartFile file) {
+<span class="nc" id="L99">        logger.info(&quot;Uploading resume for userId: {}&quot;, userId);</span>
+<span class="nc" id="L100">        JobSeekerProfile profile = profileRepo.findByUserUserId(userId)</span>
+<span class="nc" id="L101">                .orElseThrow(() -&gt; {</span>
+<span class="nc" id="L102">                    logger.error(&quot;Profile not found while uploading resume for userId: {}&quot;, userId);</span>
+<span class="nc" id="L103">                    return new RuntimeException(&quot;Profile not found&quot;);</span>
+                });
+
+<span class="nc" id="L106">        Resume resume = getOrCreateResume(userId);</span>
+
+        try {
+<span class="nc" id="L109">            String projectPath = System.getProperty(&quot;user.dir&quot;);</span>
+<span class="nc" id="L110">            String uploadDir = projectPath + File.separator + &quot;uploads&quot; + File.separator + &quot;resumes&quot;;</span>
+
+<span class="nc" id="L112">            File folder = new File(uploadDir);</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">            if (!folder.exists()) folder.mkdirs();</span>
+
+<span class="nc" id="L115">            String fileName = System.currentTimeMillis() + &quot;_&quot; + file.getOriginalFilename();</span>
+<span class="nc" id="L116">            File destination = new File(uploadDir + File.separator + fileName);</span>
+
+<span class="nc" id="L118">            file.transferTo(destination);</span>
+
+<span class="nc" id="L120">            ResumeFile resumeFile = new ResumeFile();</span>
+<span class="nc" id="L121">            resumeFile.setResume(resume);</span>
+<span class="nc" id="L122">            resumeFile.setFileName(fileName);</span>
+<span class="nc" id="L123">            resumeFile.setFilePath(destination.getAbsolutePath());</span>
+<span class="nc" id="L124">            resumeFile.setFileSize(file.getSize());</span>
+
+<span class="nc" id="L126">            String originalName = file.getOriginalFilename();</span>
+<span class="nc bnc" id="L127" title="All 4 branches missed.">            String extension = (originalName != null &amp;&amp; originalName.contains(&quot;.&quot;))</span>
+<span class="nc" id="L128">                    ? originalName.substring(originalName.lastIndexOf(&quot;.&quot;) + 1).toUpperCase()</span>
+<span class="nc" id="L129">                    : &quot;UNKNOWN&quot;;</span>
+
+<span class="nc" id="L131">            resumeFile.setFileType(extension);</span>
+<span class="nc" id="L132">            ResumeFile savedFile = resumeFileRepo.save(resumeFile);</span>
+
+<span class="nc" id="L134">            logger.info(&quot;Resume uploaded successfully for userId: {}&quot;, userId);</span>
+<span class="nc" id="L135">            return savedFile;</span>
+
+<span class="nc" id="L137">        } catch (IOException e) {</span>
+<span class="nc" id="L138">            logger.error(&quot;Error saving resume file for userId: {}&quot;, userId, e);</span>
+<span class="nc" id="L139">            throw new RuntimeException(&quot;FileSystem Error: Could not save file&quot;, e);</span>
+        }
+    }
+
+    @Override
+    public FavoriteJob addFavoriteJob(Long seekerId, Long jobId) {
+<span class="fc" id="L145">        logger.info(&quot;Adding favorite job. seekerId: {}, jobId: {}&quot;, seekerId, jobId);</span>
+
+<span class="fc" id="L147">        JobSeekerProfile seeker = seekerRepository.findByUserUserId(seekerId).orElseThrow(() -&gt; {</span>
+<span class="nc" id="L148">                    logger.error(&quot;Seeker not found with ID: {}&quot;, seekerId);</span>
+<span class="nc" id="L149">                    return new RuntimeException(&quot;Seeker not found&quot;);</span>
+                });
+
+<span class="fc" id="L152">        Job job = jobRepo.findById(jobId).orElseThrow(() -&gt; {</span>
+<span class="nc" id="L153">                    logger.error(&quot;Job not found with ID: {}&quot;, jobId);</span>
+<span class="nc" id="L154">                    return new RuntimeException(&quot;Job not found&quot;);</span>
+                });
+
+<span class="pc bpc" id="L157" title="1 of 2 branches missed.">        if (favoriteJobRepo.existsBySeekerSeekerIdAndJobJobId(seekerId, jobId)) {</span>
+<span class="fc" id="L158">            logger.warn(&quot;Job already added to favorites. seekerId: {}, jobId: {}&quot;, seekerId, jobId);</span>
+<span class="fc" id="L159">            throw new RuntimeException(&quot;Already added to favorites&quot;);</span>
+        }
+
+<span class="nc" id="L162">        FavoriteJob fav = new FavoriteJob();</span>
+<span class="nc" id="L163">        fav.setSeeker(seeker);</span>
+<span class="nc" id="L164">        fav.setJob(job);</span>
+
+<span class="nc" id="L166">        FavoriteJob saved = favoriteJobRepo.save(fav);</span>
+<span class="nc" id="L167">        logger.info(&quot;Favorite job added successfully. favId: {}&quot;, saved.getFavId());</span>
+
+<span class="nc" id="L169">        return saved;</span>
+    }
+
+    @Override
+    public List&lt;FavoriteJobDTO&gt; getFavorites(Long seekerId) {
+<span class="fc" id="L174">        logger.info(&quot;Fetching favorite jobs for seekerId: {}&quot;, seekerId);</span>
+<span class="fc" id="L175">        List&lt;FavoriteJob&gt; favorites = favoriteJobRepo.findBySeekerSeekerId(seekerId);</span>
+
+<span class="fc" id="L177">        return favorites.stream().map(fav -&gt; {</span>
+<span class="fc" id="L178">            Job job = fav.getJob();</span>
+<span class="pc bpc" id="L179" title="1 of 2 branches missed.">            String companyName = (job.getEmployer() != null) ? job.getEmployer().getCompanyName() : &quot;Unknown Company&quot;;</span>
+
+<span class="fc" id="L181">            return new FavoriteJobDTO(</span>
+<span class="fc" id="L182">                    fav.getFavId(),</span>
+<span class="fc" id="L183">                    job.getJobId(),</span>
+<span class="fc" id="L184">                    job.getTitle(),</span>
+<span class="fc" id="L185">                    job.getLocation(),</span>
+<span class="fc" id="L186">                    job.getSalaryMin(),</span>
+<span class="fc" id="L187">                    job.getSalaryMax(),</span>
+<span class="fc" id="L188">                    job.getJobType(),</span>
+<span class="fc" id="L189">                    job.getStatus(),</span>
+                    companyName
+            );
+<span class="fc" id="L192">        }).toList();</span>
+    }
+
+    @Override
+    public void removeFavoriteJob(Long favId) {
+<span class="fc" id="L197">        logger.info(&quot;Removing favorite job with ID: {}&quot;, favId);</span>
+<span class="fc" id="L198">        favoriteJobRepo.deleteById(favId);</span>
+<span class="fc" id="L199">    }</span>
+
+    @Override
+    public void markNotificationAsRead(Long notificationId) {
+<span class="fc" id="L203">        logger.info(&quot;Marking notification as read. notificationId: {}&quot;, notificationId);</span>
+
+<span class="fc" id="L205">        Notification notification = notificationRepo.findById(notificationId).orElseThrow(() -&gt; {</span>
+<span class="fc" id="L206">                    logger.error(&quot;Notification not found with ID: {}&quot;, notificationId);</span>
+<span class="fc" id="L207">                    return new RuntimeException(&quot;Notification not found&quot;);</span>
+                });
+
+<span class="fc" id="L210">        notification.setIsRead(true);</span>
+<span class="fc" id="L211">        notificationRepo.save(notification);</span>
+<span class="fc" id="L212">    }</span>
+
+    @Override
+    public List&lt;JobDTO&gt; searchJobs(String title, String location, Integer exp, String edu, Double minSal, Double maxSal, String type) {
+<span class="fc" id="L216">        logger.info(&quot;Searching jobs with filters&quot;);</span>
+
+<span class="pc bpc" id="L218" title="1 of 2 branches missed.">        BigDecimal bMin = (minSal != null) ? BigDecimal.valueOf(minSal) : BigDecimal.ZERO;</span>
+
+<span class="pc bpc" id="L220" title="1 of 2 branches missed.">        BigDecimal bMax = (maxSal != null) ? BigDecimal.valueOf(maxSal) : BigDecimal.valueOf(9999999);</span>
+
+<span class="fc" id="L222">        List&lt;Job&gt; jobs = jobRepo.findAdvanced(</span>
+<span class="pc bpc" id="L223" title="1 of 2 branches missed.">                title != null ? &quot;%&quot; + title + &quot;%&quot; : &quot;%&quot;,</span>
+<span class="pc bpc" id="L224" title="1 of 2 branches missed.">                location != null ? &quot;%&quot; + location + &quot;%&quot; : &quot;%&quot;,</span>
+<span class="pc bpc" id="L225" title="1 of 2 branches missed.">                exp != null ? exp : 0,</span>
+<span class="pc bpc" id="L226" title="1 of 2 branches missed.">                edu != null ? &quot;%&quot; + edu + &quot;%&quot; : &quot;%&quot;,</span>
+                bMin,
+                bMax,
+<span class="pc bpc" id="L229" title="1 of 2 branches missed.">                type != null ? &quot;%&quot; + type + &quot;%&quot; : &quot;%&quot;,</span>
+                &quot;OPEN&quot;
+        );
+
+<span class="fc" id="L233">        logger.info(&quot;Jobs found: {}&quot;, jobs.size());</span>
+<span class="fc" id="L234">        return jobs.stream().map(this::convertToDTO).toList();</span>
+    }
+
+    private JobDTO convertToDTO(Job job) {
+<span class="pc bpc" id="L238" title="1 of 2 branches missed.">        String companyName = (job.getEmployer() != null) ? job.getEmployer().getCompanyName() : &quot;Unknown Company&quot;;</span>
+
+<span class="fc" id="L240">        return new JobDTO(</span>
+<span class="fc" id="L241">                job.getJobId(),</span>
+<span class="fc" id="L242">                job.getTitle(),</span>
+<span class="fc" id="L243">                job.getLocation(),</span>
+<span class="fc" id="L244">                job.getSalaryMin(),</span>
+<span class="fc" id="L245">                job.getSalaryMax(),</span>
+<span class="fc" id="L246">                job.getJobType(),</span>
+<span class="fc" id="L247">                job.getStatus(),</span>
+                companyName
+        );
+    }
+
+    @Override
+    public List&lt;Job&gt; getRecommendedJobs(List&lt;String&gt; skills) {
+<span class="fc" id="L254">        logger.info(&quot;Fetching recommended jobs based on skills&quot;);</span>
+
+<span class="fc bfc" id="L256" title="All 4 branches covered.">        if (skills == null || skills.isEmpty()) {</span>
+<span class="fc" id="L257">            logger.warn(&quot;No skills provided for job recommendation&quot;);</span>
+<span class="fc" id="L258">            return List.of();</span>
+        }
+
+<span class="fc" id="L261">        List&lt;Job&gt; allJobs = jobRepo.findAll();</span>
+
+<span class="fc" id="L263">        return allJobs.stream()</span>
+<span class="fc" id="L264">                .filter(job -&gt;</span>
+<span class="fc" id="L265">                        skills.stream().anyMatch(skill -&gt;</span>
+<span class="pc bpc" id="L266" title="1 of 2 branches missed.">                                job.getTitle() != null &amp;&amp;</span>
+<span class="pc bpc" id="L267" title="1 of 2 branches missed.">                                        job.getTitle().toLowerCase().contains(skill.toLowerCase())</span>
+                        )
+                )
+<span class="fc" id="L270">                .limit(10)</span>
+<span class="fc" id="L271">                .toList();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
