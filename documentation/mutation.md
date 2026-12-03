@@ -27,7 +27,7 @@ L'esecuzione di PITest sulle sette classi di servizio ha evidenziato un'evoluzio
 - **Risultato finale:** Con l'esecuzione mirata dei **44 test aggiornati** (tutti superati), PITest registra **207 mutanti uccisi su 276** (69 sopravvissuti), raggiungendo esattamente il **mutation score del 75,0%** e superando il quality gate configurato.
 
 
-- **I risultati dettagliati** sono disponibili sia per l'analisi [before](documentation/mutazione/pit-reports-before/index.html) che per quella [after](documentation/mutazione/pit-reports-after/index.html).
+- **I risultati dettagliati** sono disponibili in `documentation/mutazione` sia per l'analisi **before** che per quella **after**.
 ---
 
 ## 3. Piano di mantenimento del Mutation Testing

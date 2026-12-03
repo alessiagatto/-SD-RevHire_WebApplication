@@ -40,7 +40,7 @@ A seguito dell'introduzione di `lombok.config` e del potenziamento mirato delle 
 - **Branch Coverage (`com.RevHire.service.impl`):** superiore alla soglia minima del **75%**.
 - **Metodi non coperti dai test:** I metodi privi di copertura residua riguardano esclusivamente metodi accessori o helper interni secondari non invocati nei flussi principali (oltre ai metodi di configurazione, controller web ed entity/DTO esclusi dal perimetro del quality gate).
 
-- **I risultati dettagliati** sono disponibili sia per l'analisi della [baseline](documentation/copertura/jacoco-baseline/index.html), che per quella [before](documentation/copertura/jacoco-before-lombok/index.html) e [after](documentation/copertura/jacoco-after-lombok/index.html).
+- **I risultati dettagliati** sono disponibili in `documentation/copertura` sia per l'analisi della **baseline**, che per quella **before** e **after** il `lombok.config`.
 
 ---
 
