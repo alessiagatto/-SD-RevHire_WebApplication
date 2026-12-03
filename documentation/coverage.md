@@ -1,6 +1,8 @@
-# Report sulla Code Coverage – RevHire WebApplication
+# Report sulla Code Coverage – RevHire WebApplication <p align="center">
+  <img src="https://codecov.io/gh/alessiagatto/-SD-RevHire_WebApplication/branch/main/graph/badge.svg"/>
 
-Questo documento descrive la configurazione di **JaCoCo** e l'analisi dei risultati di copertura dei test per **RevHire WebApplication**.
+
+Questo documento descrive la configurazione di **JaCoCo** e l'analisi dei risultati di copertura dei test per **RevHire WebApplication**. La coverage è disponibile tramite Codecov al seguente link: https://app.codecov.io/gh/alessiagatto/-SD-RevHire_WebApplication
 
 ---
 

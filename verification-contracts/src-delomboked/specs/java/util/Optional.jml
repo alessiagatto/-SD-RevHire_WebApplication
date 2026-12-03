@@ -12,6 +12,7 @@ public final class Optional<T> {
     /*@ public behavior
       @   assignable \everything;
       @   ensures \result != null;
+      @   signals_only RuntimeException;
       @*/
     public <X extends Throwable> T orElseThrow(Supplier<? extends X> exceptionSupplier) throws X;
 }

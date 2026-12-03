@@ -1,6 +1,6 @@
 # Report sulla containerizzazione – RevHire WebApplication
 
-Questo documento descrive la configurazione Docker, Docker Compose e il workflow di rilascio dell'immagine adottati per **RevHire WebApplication**.
+Questo documento descrive la configurazione Docker, Docker Compose e il workflow di rilascio dell'immagine adottati per **RevHire WebApplication**, disponibile al link: https://hub.docker.com/r/alessia04/revhire-webapplication.
 
 ---
 
