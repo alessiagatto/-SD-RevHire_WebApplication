@@ -1,0 +1,17 @@
+version: 2
+
+updates:
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "alessiagatto"
+      - "Boneelli"
+      - "elisapic13"
+    assignees:
+      - "alessiagatto"
+    commit-message:
+      prefix: "deps:"
+      include: "scope"
