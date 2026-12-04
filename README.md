@@ -28,9 +28,10 @@ RevHire è un portale di ricerca del lavoro che mette in contatto **candidati** 
 # 🧪 Laboratori di Dependability
 
 - ✅ **Lab 1** – CI workflow → [CI.md](documentation/CI.md)
-- ✅ **Lab 2** – Docker e Docker compose → [Docker.md](documentation/Docker.md)
+- ✅ **Lab 2** – Docker e Docker Compose → [Docker.md](documentation/Docker.md)
 - ✅ **Lab 3** – Unit Testing con JUnit e Mockito → [Testing.md](documentation/testing.md)
 - ✅ **Lab 4** – Coverage e Mutation test → [Coverage.md](documentation/coverage.md) e [Mutation.md](documentation/mutation.md)
+- ✅ **Lab 5** – JML e OpenJML → [Verification.md](documentation/verification.md) 
 - ✅ **Lab 7** – Security & Code Analysis → [Security.md](Security.md)
 
 
