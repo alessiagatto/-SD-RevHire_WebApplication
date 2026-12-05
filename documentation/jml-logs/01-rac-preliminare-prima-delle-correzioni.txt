@@ -1,0 +1,22 @@
+RAC (Runtime Assertion Checking) eseguito con i test dei tre service, nella versione preliminare, prima delle correzioni.
+Data del log: 2026-11-29 22:28
+
+Righe significative del log originale (estratte con grep):
+src-delomboked/main/java/com/RevHire/service/impl/JobServiceImpl.java:97: verify: JML assertion is false
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.790 s -- in com.RevHire.service.impl.JobServiceImplTest
+JML undefined postcondition - exception thrown
+JML undefined postcondition - exception thrown
+JML undefined postcondition - exception thrown
+src-delomboked/main/java/com/RevHire/service/impl/ApplicationServiceImpl.java:65: verify: JML precondition is false
+JML undefined postcondition - exception thrown
+src-delomboked/main/java/com/RevHire/service/impl/ApplicationServiceImpl.java:69: verify: JML precondition is false
+JML undefined postcondition - exception thrown
+JML undefined postcondition - exception thrown
+JML undefined postcondition - exception thrown
+JML undefined postcondition - exception thrown
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.197 s -- in com.RevHire.service.impl.ApplicationServiceImplTest
+src-delomboked/main/java/com/RevHire/service/impl/AuthServiceImpl.java:98: verify: JML assertion is false
+src-delomboked/main/java/com/RevHire/service/impl/AuthServiceImpl.java:127: verify: JML assertion is false
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.055 s -- in com.RevHire.service.impl.AuthServiceImplTest
+[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

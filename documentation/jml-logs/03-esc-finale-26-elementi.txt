@@ -1,0 +1,42 @@
+ESC (Extended Static Checking) sui 26 elementi dei tre service (23 metodi e 3 costruttori), con il contratto aggiornato di Optional.orElseThrow (signals_only RuntimeException).
+Data del log: 2026-12-05 17:35
+
+Comando:
+~/openjml/openjml --esc --nullable-by-default --progress --timeout 60 --method=registerUser,login,resetPassword,updatePassword,deleteUser,AuthServiceImpl,createJob,getAllOpenJobs,searchJobs,closeJob,deleteJob,getJobsByUserId,getEmployerJobsSorted,toggleJobStatus,getJobById,updateJob,getRecommendedJobs,JobServiceImpl,applyJob,getApplicationsBySeeker,withdrawApplication,updateStatus,getApplicationsByJob,getApplicationsByEmployer,addEmployerNotes,ApplicationServiceImpl --specs-path verification-contracts/src-delomboked/specs:src-delomboked/specs -cp "$(cat target/dependency-classpath.txt)" -sourcepath verification-contracts/src-delomboked/main/java:src-delomboked/main/java src-delomboked/main/java/com/RevHire/service/impl/AuthServiceImpl.java src-delomboked/main/java/com/RevHire/service/impl/JobServiceImpl.java src-delomboked/main/java/com/RevHire/service/impl/ApplicationServiceImpl.java
+
+Riepilogo (righe estratte dal log originale):
+  Valid:        26
+  Invalid:      0
+  Timeout:      0
+  Error:        0
+  Skipped:      363
+ TOTAL METHODS: 389
+ DURATION:         17,8 secs
+
+Elementi verificati:
+Completed proof of com.RevHire.service.impl.AuthServiceImpl.AuthServiceImpl(com.RevHire.repository.UserRepository,org.springframework.security.crypto.password.PasswordEncoder) with prover z3-5.1.0 - no warnings [0,09 secs]
+Completed proof of com.RevHire.service.impl.AuthServiceImpl.deleteUser(Long) with prover z3-5.1.0 - no warnings [0,14 secs]
+Completed proof of com.RevHire.service.impl.AuthServiceImpl.login(String,String) with prover z3-5.1.0 - no warnings [0,33 secs]
+Completed proof of com.RevHire.service.impl.AuthServiceImpl.registerUser(com.RevHire.entity.User) with prover z3-5.1.0 - no warnings [0,35 secs]
+Completed proof of com.RevHire.service.impl.AuthServiceImpl.resetPassword(String,String,String) with prover z3-5.1.0 - no warnings [0,35 secs]
+Completed proof of com.RevHire.service.impl.AuthServiceImpl.updatePassword(Long,String,String) with prover z3-5.1.0 - no warnings [0,39 secs]
+Completed proof of com.RevHire.service.impl.JobServiceImpl.JobServiceImpl(com.RevHire.repository.JobRepository,com.RevHire.repository.EmployerProfileRepository) with prover z3-5.1.0 - no warnings [0,03 secs]
+Completed proof of com.RevHire.service.impl.JobServiceImpl.closeJob(Long) with prover z3-5.1.0 - no warnings [1,13 secs]
+Completed proof of com.RevHire.service.impl.JobServiceImpl.createJob(com.RevHire.entity.Job,Long) with prover z3-5.1.0 - no warnings [4,53 secs]
+Completed proof of com.RevHire.service.impl.JobServiceImpl.deleteJob(Long) with prover z3-5.1.0 - no warnings [0,08 secs]
+Completed proof of com.RevHire.service.impl.JobServiceImpl.getAllOpenJobs() with prover z3-5.1.0 - no warnings [0,10 secs]
+Completed proof of com.RevHire.service.impl.JobServiceImpl.getEmployerJobsSorted(Long,@Nullable String) with prover z3-5.1.0 - no warnings [0,25 secs]
+Completed proof of com.RevHire.service.impl.JobServiceImpl.getJobById(Long) with prover z3-5.1.0 - no warnings [0,59 secs]
+Completed proof of com.RevHire.service.impl.JobServiceImpl.getJobsByUserId(Long) with prover z3-5.1.0 - no warnings [0,19 secs]
+Completed proof of com.RevHire.service.impl.JobServiceImpl.getRecommendedJobs(String) with prover z3-5.1.0 - no warnings [0,08 secs]
+Completed proof of com.RevHire.service.impl.JobServiceImpl.searchJobs(@Nullable String,@Nullable String,@Nullable Integer,@Nullable String,@Nullable Double,@Nullable Double,@Nullable String) with prover z3-5.1.0 - no warnings [0,16 secs]
+Completed proof of com.RevHire.service.impl.JobServiceImpl.toggleJobStatus(Long) with prover z3-5.1.0 - no warnings [0,79 secs]
+Completed proof of com.RevHire.service.impl.JobServiceImpl.updateJob(Long,com.RevHire.entity.Job) with prover z3-5.1.0 - no warnings [1,55 secs]
+Completed proof of com.RevHire.service.impl.ApplicationServiceImpl.ApplicationServiceImpl(com.RevHire.repository.ApplicationRepository,com.RevHire.repository.ApplicationNoteRepository,com.RevHire.repository.JobRepository,com.RevHire.repository.JobSeekerProfileRepository,com.RevHire.repository.ResumeRepository,com.RevHire.service.NotificationService,com.RevHire.repository.EmployerProfileRepository,com.RevHire.repository.ResumeFileRepository) with prover z3-5.1.0 - no warnings [0,07 secs]
+Completed proof of com.RevHire.service.impl.ApplicationServiceImpl.addEmployerNotes(Long,Long,String) with prover z3-5.1.0 - no warnings [0,98 secs]
+Completed proof of com.RevHire.service.impl.ApplicationServiceImpl.applyJob(Long,Long,Long,@Nullable Long,@Nullable String) with prover z3-5.1.0 - no warnings [1,25 secs]
+Completed proof of com.RevHire.service.impl.ApplicationServiceImpl.getApplicationsByEmployer(Long) with prover z3-5.1.0 - no warnings [0,33 secs]
+Completed proof of com.RevHire.service.impl.ApplicationServiceImpl.getApplicationsByJob(Long) with prover z3-5.1.0 - no warnings [0,20 secs]
+Completed proof of com.RevHire.service.impl.ApplicationServiceImpl.getApplicationsBySeeker(Long) with prover z3-5.1.0 - no warnings [0,22 secs]
+Completed proof of com.RevHire.service.impl.ApplicationServiceImpl.updateStatus(Long,String) with prover z3-5.1.0 - no warnings [0,76 secs]
+Completed proof of com.RevHire.service.impl.ApplicationServiceImpl.withdrawApplication(Long,String) with prover z3-5.1.0 - no warnings [1,75 secs]

@@ -1,0 +1,10 @@
+RAC (Runtime Assertion Checking) eseguito con i test dei tre service, dopo le correzioni.
+Eseguito prima della modifica del contratto di Optional.orElseThrow, che riguarda ESC.
+Data del log: 2026-11-30 14:30
+
+Righe significative del log originale (estratte con grep):
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.761 s -- in com.RevHire.service.impl.JobServiceImplTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.192 s -- in com.RevHire.service.impl.ApplicationServiceImplTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.061 s -- in com.RevHire.service.impl.AuthServiceImplTest
+[INFO] Tests run: 29, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
