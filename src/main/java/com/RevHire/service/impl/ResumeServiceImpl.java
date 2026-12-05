@@ -178,8 +178,25 @@ public class ResumeServiceImpl implements ResumeService {
             logger.info("Uploads directory created");
         }
 
-        String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
-        Path filePath = uploadPath.resolve(fileName);
+        String originalFilename = file.getOriginalFilename();
+        if (originalFilename == null || originalFilename.isBlank()) {
+            throw new IllegalArgumentException("Invalid file name");
+        }
+
+        // Estrae solo il nome base del file (rimuove eventuali percorsi/separatori)
+        String safeOriginalName = Paths.get(originalFilename).getFileName().toString();
+        if (safeOriginalName.contains("..") || safeOriginalName.contains("/") || safeOriginalName.contains("\\")) {
+            throw new IllegalArgumentException("Invalid file name");
+        }
+
+        String fileName = System.currentTimeMillis() + "_" + safeOriginalName;
+        Path normalizedUploadPath = uploadPath.toAbsolutePath().normalize();
+        Path filePath = normalizedUploadPath.resolve(fileName).normalize();
+
+        // Verifica che il percorso finale resti strettamente dentro la cartella di upload
+        if (!filePath.startsWith(normalizedUploadPath + java.io.File.separator)) {
+            throw new SecurityException("Path traversal attempt detected");
+        }
 
         Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 

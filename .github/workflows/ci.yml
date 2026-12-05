@@ -12,9 +12,64 @@ permissions:
   checks: write
   pages: write
   id-token: write
+  security-events: write
 
 jobs:
+  # Step di sicurezza e analisi del codice
+  security:
+    runs-on: ubuntu-latest
+    name: CodeQL & Dependabot Checks
+
+    env:
+      SPRING_PROFILES_ACTIVE: test
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Cache Maven dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: java
+          queries: security-and-quality
+
+      - name: Build project for CodeQL
+        run: mvn clean compile -Dspring.profiles.active=test
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:java"
+
+      - name: Check for open Dependabot alerts
+        run: |
+          if RESPONSE=$(gh api repos/${{ github.repository }}/dependabot/alerts 2>/dev/null); then
+            ALERTS=$(echo "$RESPONSE" | jq '[.[] | select(.state=="open")] | length')
+            echo "Open Dependabot alerts: $ALERTS"
+            if [ "$ALERTS" -gt 0 ]; then
+              echo "Dependabot alerts found! Check the Security tab."
+              exit 1
+            fi
+          else
+            echo "Skipping API check (GITHUB_TOKEN lacks vulnerability-alerts permission); verify alerts directly in the Security tab."
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   test:
+    needs: security
     runs-on: ubuntu-latest
     name: Build and Test with Java 21
 
