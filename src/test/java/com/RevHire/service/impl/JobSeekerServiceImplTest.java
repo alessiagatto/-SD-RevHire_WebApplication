@@ -117,8 +117,10 @@ class JobSeekerServiceImplTest {
         when(seekerRepository.findByUserUserId(2L)).thenReturn(Optional.empty());
         assertThrows(RuntimeException.class,()->service.uploadResumeFile(2L,file));
     }
+    // Aggiornato: getFavorites ora usa la query che restituisce direttamente il DTO
     @Test void favoriteSuccessDuplicateMissingAndMapping() {
-        FavoriteJob fav=new FavoriteJob(); fav.setFavId(50L); fav.setSeeker(profile); fav.setJob(job);
+        FavoriteJobDTO favDto=new FavoriteJobDTO(50L,20L,"Java Developer","Remote",
+                BigDecimal.valueOf(40000),BigDecimal.valueOf(70000),"FULL_TIME","OPEN","Example");
         when(seekerRepository.findByUserUserId(1L)).thenReturn(Optional.of(profile));
         when(jobRepo.findById(20L)).thenReturn(Optional.of(job));
         when(favoriteJobRepo.existsBySeekerSeekerIdAndJobJobId(1L,20L)).thenReturn(false);
@@ -135,22 +137,20 @@ class JobSeekerServiceImplTest {
         assertThrows(RuntimeException.class,()->service.addFavoriteJob(2L,20L));
         when(jobRepo.findById(21L)).thenReturn(Optional.empty());
         assertThrows(RuntimeException.class,()->service.addFavoriteJob(1L,21L));
-        when(favoriteJobRepo.findBySeekerSeekerId(10L)).thenReturn(List.of(fav));
+        when(favoriteJobRepo.findFavoriteDtosBySeekerId(10L)).thenReturn(List.of(favDto));
         List<FavoriteJobDTO> dtos=service.getFavorites(10L);
         assertEquals(1,dtos.size()); assertEquals("Java Developer",dtos.get(0).getTitle());
-        when(favoriteJobRepo.findBySeekerSeekerId(11L)).thenReturn(List.of());
+        when(favoriteJobRepo.findFavoriteDtosBySeekerId(11L)).thenReturn(List.of());
         assertTrue(service.getFavorites(11L).isEmpty());
         service.removeFavoriteJob(50L); verify(favoriteJobRepo).deleteById(50L);
     }
-    @Test void notificationReadSuccessMissingAndEmptyFavoritesCompanyNull() {
+    // Aggiornato: il caso "Unknown Company" per getFavorites non esiste piu' (il join e' nella query)
+    @Test void notificationReadSuccessAndMissing() {
         Notification n=new Notification(); n.setNotificationId(60L); n.setIsRead(false);
         when(notificationRepo.findById(60L)).thenReturn(Optional.of(n));
         service.markNotificationAsRead(60L); assertTrue(n.getIsRead()); verify(notificationRepo).save(n);
         when(notificationRepo.findById(61L)).thenReturn(Optional.empty());
         assertThrows(RuntimeException.class,()->service.markNotificationAsRead(61L));
-        FavoriteJob fav=new FavoriteJob(); fav.setFavId(50L); fav.setJob(job); job.setEmployer(null);
-        when(favoriteJobRepo.findBySeekerSeekerId(10L)).thenReturn(List.of(fav));
-        assertEquals("Unknown Company",service.getFavorites(10L).get(0).getCompanyName());
     }
     @Test void searchJobsNullAndValuesAndRecommended() {
         when(jobRepo.findAdvanced(eq("%Java%"),eq("%Remote%"),eq(3),eq("%Degree%"),

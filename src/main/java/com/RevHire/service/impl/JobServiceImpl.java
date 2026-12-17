@@ -1,7 +1,6 @@
 package com.RevHire.service.impl;
 
 import java.util.List;
-import java.util.stream.Collectors;
 import com.RevHire.entity.Job;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -40,10 +39,10 @@ public class JobServiceImpl implements JobService {
     public Job createJob(Job job, Long userId) {
         logger.info("Creating job: {} for userId: {}", String.valueOf(job.getTitle()), userId);
 
-        EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -> {
-                    logger.error("Employer Profile not found for userId: {}", userId);
-                    return new RuntimeException("Employer Profile not found");
-                });
+        final EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -> {
+            logger.error("Employer Profile not found for userId: {}", userId);
+            return new RuntimeException("Employer Profile not found");
+        });
 
         job.setEmployer(employer);
         job.setStatus("OPEN");
@@ -61,19 +60,7 @@ public class JobServiceImpl implements JobService {
     public List<JobDTO> getAllOpenJobs() {
         logger.info("Fetching all OPEN jobs");
 
-        return jobRepository.findByStatus("OPEN")
-                .stream()
-                .map(job -> new JobDTO(
-                        job.getJobId(),
-                        job.getTitle(),
-                        job.getLocation(),
-                        job.getSalaryMin(),
-                        job.getSalaryMax(),
-                        job.getJobType(),
-                        job.getStatus(),
-                        job.getEmployer().getCompanyName()
-                ))
-                .collect(Collectors.toList());
+        return jobRepository.findJobDtosByStatus("OPEN");
     }
 
     @Override
@@ -88,27 +75,15 @@ public class JobServiceImpl implements JobService {
         logger.info("Searching jobs with filters: title={}, location={}, experience={}",
                 String.valueOf(title), String.valueOf(location), String.valueOf(experience));
 
-        return jobRepository.advancedSearch(
-                        title,
-                        location,
-                        experience,
-                        education,
-                        minSalary,
-                        maxSalary,
-                        jobType
-                )
-                .stream()
-                .map(job -> new JobDTO(
-                        job.getJobId(),
-                        job.getTitle(),
-                        job.getLocation(),
-                        job.getSalaryMin(),
-                        job.getSalaryMax(),
-                        job.getJobType(),
-                        job.getStatus(),
-                        job.getEmployer().getCompanyName()
-                ))
-                .toList();
+        return jobRepository.advancedSearchDtos(
+                title,
+                location,
+                experience,
+                education,
+                minSalary,
+                maxSalary,
+                jobType
+        );
     }
 
     /*@ also
@@ -118,13 +93,13 @@ public class JobServiceImpl implements JobService {
       @   signals_only RuntimeException;
       @*/
     @Override
-    public void closeJob(Long jobId) {
+    public void closeJob(final Long jobId) {
         logger.info("Closing job with ID: {}", jobId);
 
-        Job job = jobRepository.findById(jobId).orElseThrow(() -> {
-                    logger.error("Job not found with ID: {}", jobId);
-                    return new RuntimeException("Job not found");
-                });
+        final Job job = jobRepository.findById(jobId).orElseThrow(() -> {
+            logger.error("Job not found with ID: {}", jobId);
+            return new RuntimeException("Job not found");
+        });
 
         job.setStatus("CLOSED");
         job.setActive(false);
@@ -136,26 +111,26 @@ public class JobServiceImpl implements JobService {
 
     @Override
     @Transactional
-    public void deleteJob(Long jobId) {
+    public void deleteJob(final Long jobId) {
         logger.info("Deleting job with ID: {}", jobId);
 
-        Job job = jobRepository.findById(jobId).orElseThrow(() -> {
-                    logger.error("Job not found while deleting with ID: {}", jobId);
-                    return new RuntimeException("Job not found");
-                });
+        final Job job = jobRepository.findById(jobId).orElseThrow(() -> {
+            logger.error("Job not found while deleting with ID: {}", jobId);
+            return new RuntimeException("Job not found");
+        });
 
         jobRepository.delete(job);
         logger.info("Job deleted successfully with ID: {}", jobId);
     }
 
     @Override
-    public List<JobDTO> getJobsByUserId(Long userId) {
+    public List<JobDTO> getJobsByUserId(final Long userId) {
         logger.info("Fetching jobs for userId: {}", userId);
 
-        EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -> {
-                    logger.error("Employer Profile not found for userId: {}", userId);
-                    return new RuntimeException("Employer Profile not found");
-                });
+        final EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -> {
+            logger.error("Employer Profile not found for userId: {}", userId);
+            return new RuntimeException("Employer Profile not found");
+        });
 
         return jobRepository.findByEmployerEmployerId(employer.getEmployerId())
                 .stream()
@@ -176,10 +151,10 @@ public class JobServiceImpl implements JobService {
     public List<JobDTO> getEmployerJobsSorted(Long userId, /*@ nullable @*/ String sort) {
         logger.info("Fetching employer jobs sorted by: {} for userId: {}", sort, userId);
 
-        EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -> {
-                            logger.error("Employer Profile not found for userId: {}", userId);
-                            return new RuntimeException("Employer Profile not found");
-                        });
+        final EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -> {
+            logger.error("Employer Profile not found for userId: {}", userId);
+            return new RuntimeException("Employer Profile not found");
+        });
 
         List<Job> jobs;
 
@@ -205,18 +180,18 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
-    public JobDTO toggleJobStatus(Long jobId) {
+    public JobDTO toggleJobStatus(final Long jobId) {
         logger.info("Toggling job status for jobId: {}", jobId);
 
-        Job job = jobRepository.findById(jobId).orElseThrow(() -> {
-                    logger.error("Job not found with ID: {}", jobId);
-                    return new RuntimeException("Job not found");
-                });
+        final Job job = jobRepository.findById(jobId).orElseThrow(() -> {
+            logger.error("Job not found with ID: {}", jobId);
+            return new RuntimeException("Job not found");
+        });
 
-        boolean newActiveState = !job.getActive();
+        final boolean newActiveState = !job.getActive();
         job.setActive(newActiveState);
         job.setStatus(newActiveState ? "OPEN" : "CLOSED");
-        Job savedJob = jobRepository.save(job);
+        final Job savedJob = jobRepository.save(job);
         logger.info("Job status toggled successfully for jobId: {}", jobId);
 
         return new JobDTO(
@@ -232,13 +207,13 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
-    public JobDTO getJobById(Long jobId) {
+    public JobDTO getJobById(final Long jobId) {
         logger.info("Fetching job details for jobId: {}", jobId);
 
-        Job job = jobRepository.findById(jobId).orElseThrow(() -> {
-                    logger.error("Job not found with ID: {}", jobId);
-                    return new RuntimeException("Job not found with ID: " + jobId);
-                });
+        final Job job = jobRepository.findById(jobId).orElseThrow(() -> {
+            logger.error("Job not found with ID: {}", jobId);
+            return new RuntimeException("Job not found with ID: " + jobId);
+        });
 
         return new JobDTO(
                 job.getJobId(),
@@ -254,13 +229,13 @@ public class JobServiceImpl implements JobService {
 
     @Override
     @Transactional
-    public JobDTO updateJob(Long jobId, Job updatedJob) {
+    public JobDTO updateJob(final Long jobId, final Job updatedJob) {
         logger.info("Updating job with ID: {}", jobId);
 
-        Job existingJob = jobRepository.findById(jobId).orElseThrow(() -> {
-                    logger.error("Job not found for update with ID: {}", jobId);
-                    return new RuntimeException("Job not found");
-                });
+        final Job existingJob = jobRepository.findById(jobId).orElseThrow(() -> {
+            logger.error("Job not found for update with ID: {}", jobId);
+            return new RuntimeException("Job not found");
+        });
 
         existingJob.setTitle(updatedJob.getTitle());
         existingJob.setLocation(updatedJob.getLocation());
@@ -271,7 +246,7 @@ public class JobServiceImpl implements JobService {
         existingJob.setExperienceRequired(updatedJob.getExperienceRequired());
         existingJob.setEducationRequired(updatedJob.getEducationRequired());
 
-        Job savedJob = jobRepository.save(existingJob);
+        final Job savedJob = jobRepository.save(existingJob);
         logger.info("Job updated successfully with ID: {}", jobId);
 
         return new JobDTO(
@@ -287,9 +262,9 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
-    public List<JobDTO> getRecommendedJobs(String skill) {
+    public List<JobDTO> getRecommendedJobs(final String skill) {
         logger.info("Fetching recommended jobs for skill: {}", skill);
-        List<Job> jobs = jobRepository.findRecommendedJobs(skill);
+        final List<Job> jobs = jobRepository.findRecommendedJobs(skill);
 
         return jobs.stream()
                 .map(job -> new JobDTO(

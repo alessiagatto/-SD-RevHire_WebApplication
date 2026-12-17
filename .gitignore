@@ -116,3 +116,6 @@ build/
 
 HELP.md
 .env
+
+# Generato da Maven (shade plugin)
+dependency-reduced-pom.xml
