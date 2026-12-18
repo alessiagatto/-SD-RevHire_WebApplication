@@ -1,5 +1,6 @@
 package com.RevHire.controller;
 
+import com.RevHire.dto.RegisterRequestDTO;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,7 +29,7 @@ public class HomeController {
     @GetMapping("/register")
     public String showRegisterPage(Model model) {
         logger.info("Register page requested");
-        model.addAttribute("user", new User());
+        model.addAttribute("user", new RegisterRequestDTO());
         return "auth/register";
     }
 }

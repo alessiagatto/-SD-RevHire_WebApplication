@@ -1,6 +1,6 @@
 package com.RevHire.controller;
 
-import com.RevHire.entity.User;
+import com.RevHire.dto.RegisterRequestDTO;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -35,6 +35,6 @@ class HomeControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("auth/register"))
                 .andExpect(model().attributeExists("user"))
-                .andExpect(model().attribute("user", org.hamcrest.Matchers.instanceOf(User.class)));
+                .andExpect(model().attribute("user", org.hamcrest.Matchers.instanceOf(RegisterRequestDTO.class)));
     }
 }

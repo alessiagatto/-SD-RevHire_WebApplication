@@ -1,5 +1,6 @@
 package com.RevHire.controller;
 
+import com.RevHire.dto.RegisterRequestDTO;
 import com.RevHire.entity.Role;
 import com.RevHire.entity.User;
 import com.RevHire.service.AuthService;
@@ -52,7 +53,7 @@ class AuthControllerTest {
         when(authService.registerUser(any(User.class))).thenReturn(new User());
 
         mockMvc.perform(post("/auth/register")
-                        .flashAttr("user", new User()))
+                        .flashAttr("user", new RegisterRequestDTO()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/auth/login"));
     }
