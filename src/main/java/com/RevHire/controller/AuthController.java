@@ -67,7 +67,7 @@ public class AuthController {
             model.addAttribute("error", e.getMessage());
             model.addAttribute("user", dto);
 
-            return "register";
+            return "auth/register";
         }
     }
 

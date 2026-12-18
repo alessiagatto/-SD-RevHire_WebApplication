@@ -59,6 +59,40 @@ class AuthControllerTest {
     }
 
     @Test
+    void registerUser_ShouldSetRoleAndRedirect_WhenRoleProvided() throws Exception {
+        RegisterRequestDTO dto = new RegisterRequestDTO();
+        dto.setEmail("new@test.com");
+        dto.setPassword("Pass@123");
+        dto.setRole("JOB_SEEKER");
+        dto.setSecurityQuestion("COLOR");
+        dto.setSecurityAnswer("Blue");
+
+        when(authService.registerUser(any(User.class))).thenReturn(new User());
+
+        mockMvc.perform(post("/auth/register")
+                        .flashAttr("user", dto))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/auth/login"));
+    }
+
+    @Test
+    void registerUser_ShouldReturnRegisterView_WhenExceptionOccurs() throws Exception {
+        RegisterRequestDTO dto = new RegisterRequestDTO();
+        dto.setEmail("fail@test.com");
+        dto.setRole("EMPLOYER");
+
+        when(authService.registerUser(any(User.class)))
+                .thenThrow(new RuntimeException("Email already exists"));
+
+        mockMvc.perform(post("/auth/register")
+                        .flashAttr("user", dto))
+                .andExpect(status().isOk())
+                .andExpect(view().name("auth/register"))
+                .andExpect(model().attributeExists("error"))
+                .andExpect(model().attributeExists("user"));
+    }
+
+    @Test
     void login_ShouldRedirectEmployerDashboard() throws Exception {
         User user = new User();
         user.setUserId(1L);
