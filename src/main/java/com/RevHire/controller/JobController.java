@@ -3,6 +3,7 @@ package com.RevHire.controller;
 import java.util.List;
 import java.util.ArrayList;
 
+import com.RevHire.dto.JobRequestDTO;
 import com.RevHire.dto.JobDTO;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
@@ -46,8 +47,9 @@ public class JobController {
 
     @PostMapping("/create/{userId}")
     @ResponseBody
-    public ResponseEntity<?> createJob(@PathVariable Long userId, @RequestBody Job job) {
-        logger.info("Creating job '{}' for userId {}", job.getTitle(), userId);
+    public ResponseEntity<?> createJob(@PathVariable Long userId, @RequestBody JobRequestDTO jobDTO) {
+        logger.info("Creating job '{}' for userId {}", jobDTO.getTitle(), userId);
+        Job job = mapToEntity(jobDTO);
         return ResponseEntity.ok(jobService.createJob(job, userId));
     }
 
@@ -159,8 +161,25 @@ public class JobController {
 
     @PutMapping("/update/{jobId}")
     @ResponseBody
-    public ResponseEntity<?> updateJob(@PathVariable Long jobId, @RequestBody Job job) {
+    public ResponseEntity<?> updateJob(@PathVariable Long jobId, @RequestBody JobRequestDTO jobDTO) {
         logger.info("Updating job with ID {}", jobId);
+        Job job = mapToEntity(jobDTO);
         return ResponseEntity.ok(jobService.updateJob(jobId, job));
+    }
+
+    private Job mapToEntity(JobRequestDTO dto) {
+        Job job = new Job();
+        job.setTitle(dto.getTitle());
+        job.setDescription(dto.getDescription());
+        job.setExperienceRequired(dto.getExperienceRequired());
+        job.setEducationRequired(dto.getEducationRequired());
+        job.setLocation(dto.getLocation());
+        job.setSalaryMin(dto.getSalaryMin());
+        job.setSalaryMax(dto.getSalaryMax());
+        job.setJobType(dto.getJobType());
+        job.setOpenings(dto.getOpenings());
+        job.setStatus(dto.getStatus());
+        job.setActive(dto.getActive());
+        return job;
     }
 }

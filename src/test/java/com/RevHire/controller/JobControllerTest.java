@@ -1,5 +1,6 @@
 package com.RevHire.controller;
 
+import com.RevHire.dto.JobRequestDTO;
 import com.RevHire.dto.JobDTO;
 import com.RevHire.entity.Job;
 import com.RevHire.entity.User;
@@ -64,13 +65,13 @@ public class JobControllerTest {
 
     @Test
     void testCreateJob() throws Exception {
-        Job job = new Job();
+        JobRequestDTO jobDTO = new JobRequestDTO();
 
         when(jobService.createJob(any(Job.class), eq(1L))).thenReturn(new Job());
 
         mockMvc.perform(post("/jobs/create/1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(job)))
+                        .content(objectMapper.writeValueAsString(jobDTO)))
                 .andExpect(status().isOk());
     }
 
@@ -164,14 +165,14 @@ public class JobControllerTest {
 
     @Test
     void testUpdateJob() throws Exception {
-        Job job = new Job();
+        JobRequestDTO jobDTO = new JobRequestDTO();
 
         when(jobService.updateJob(eq(1L), any(Job.class)))
                 .thenReturn(mock(JobDTO.class));
 
         mockMvc.perform(put("/jobs/update/1")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(job)))
+                        .content(objectMapper.writeValueAsString(jobDTO)))
                 .andExpect(status().isOk());
     }
 }
