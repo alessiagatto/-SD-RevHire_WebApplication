@@ -1,5 +1,7 @@
 package com.RevHire.controller;
 
+import com.RevHire.dto.RegisterRequestDTO;
+import com.RevHire.entity.Role;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -25,7 +27,7 @@ public class AuthController {
     @GetMapping("/register")
     public String showRegisterPage(Model model) {
         logger.info("Opening registration page");
-        model.addAttribute("user", new User());
+        model.addAttribute("user", new RegisterRequestDTO());
         return "auth/register";
     }
 
@@ -42,19 +44,28 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public String registerUser(@ModelAttribute User user, Model model) {
-        logger.info("Register request received for email: {}", user.getEmail());
+    public String registerUser(@ModelAttribute("user") RegisterRequestDTO dto, Model model) {
+        logger.info("Register request received for email: {}", dto.getEmail());
 
         try {
+            User user = new User();
+            user.setEmail(dto.getEmail());
+            user.setPasswordHash(dto.getPassword());
+            user.setSecurityQuestion(dto.getSecurityQuestion());
+            user.setSecurityAnswerHash(dto.getSecurityAnswer());
+            if (dto.getRole() != null && !dto.getRole().isBlank()) {
+                user.setRole(Role.valueOf(dto.getRole().trim().toUpperCase()));
+            }
+
             authService.registerUser(user);
-            logger.info("User registered successfully: {}", user.getEmail());
+            logger.info("User registered successfully: {}", dto.getEmail());
             return "redirect:/auth/login";
 
         } catch (RuntimeException e) {
-            logger.error("User registration failed for email: {}", user.getEmail(), e);
+            logger.error("User registration failed for email: {}", dto.getEmail(), e);
 
             model.addAttribute("error", e.getMessage());
-            model.addAttribute("user", user);
+            model.addAttribute("user", dto);
 
             return "register";
         }

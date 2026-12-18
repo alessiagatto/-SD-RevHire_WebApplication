@@ -180,7 +180,7 @@
             <div class="form-group">
                 <label><i class="fas fa-lock" style="margin-right: 8px; color: var(--primary);"></i>Password</label>
                 <input type="password"
-                       th:field="*{passwordHash}"
+                       th:field="*{password}"
                        placeholder="••••••••"
                        required
                        pattern="^(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{6,}$"
@@ -212,7 +212,7 @@
 
             <div class="form-group">
                 <label><i class="fas fa-key" style="margin-right: 8px; color: var(--primary);"></i>Security Answer</label>
-                <input type="text" th:field="*{securityAnswerHash}" placeholder="Your secret answer" required />
+                <input type="text" th:field="*{securityAnswer}" placeholder="Your secret answer" required />
             </div>
 
             <button type="submit" class="btn-submit">Sign Up</button>
