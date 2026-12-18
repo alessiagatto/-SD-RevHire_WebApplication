@@ -48,7 +48,10 @@ public class JobController {
     @PostMapping("/create/{userId}")
     @ResponseBody
     public ResponseEntity<?> createJob(@PathVariable Long userId, @RequestBody JobRequestDTO jobDTO) {
-        logger.info("Creating job '{}' for userId {}", jobDTO.getTitle(), userId);
+        String safeTitle = jobDTO.getTitle() == null
+                ? ""
+                : jobDTO.getTitle().replaceAll("[\\r\\n\\t]", "_");
+        logger.info("Creating job '{}' for userId {}", safeTitle, userId);
         Job job = mapToEntity(jobDTO);
         return ResponseEntity.ok(jobService.createJob(job, userId));
     }
