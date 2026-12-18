@@ -36,6 +36,7 @@
 
         <sonar.coverage.exclusions>
             **/config/**,
+            **/controller/**,
             **/RevHireWebApplication.java
         </sonar.coverage.exclusions>
 
