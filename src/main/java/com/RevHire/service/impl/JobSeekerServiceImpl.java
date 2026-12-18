@@ -11,8 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -106,26 +108,36 @@ public class JobSeekerServiceImpl implements JobSeekerService {
         final Resume resume = getOrCreateResume(userId);
 
         try {
-            final String projectPath = System.getProperty("user.dir");
-            final String uploadDir = projectPath + File.separator + "uploads" + File.separator + "resumes";
+            final String originalName = file.getOriginalFilename();
+            if (originalName == null || originalName.isBlank()) {
+                throw new IllegalArgumentException("Invalid file name");
+            }
 
-            final File folder = new File(uploadDir);
-            if (!folder.exists()) folder.mkdirs();
+            final String safeOriginalName = Paths.get(originalName).getFileName().toString()
+                    .replaceAll("[^a-zA-Z0-9._-]", "_");
 
-            final String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
-            final File destination = new File(uploadDir + File.separator + fileName);
+            final Path uploadDir = Paths.get(System.getProperty("user.dir"), "uploads", "resumes")
+                    .toAbsolutePath()
+                    .normalize();
+            Files.createDirectories(uploadDir);
 
-            file.transferTo(destination);
+            final String fileName = System.currentTimeMillis() + "_" + safeOriginalName;
+            final Path destination = uploadDir.resolve(fileName).normalize();
+
+            if (!destination.startsWith(uploadDir)) {
+                throw new SecurityException("Cannot store file outside the upload directory");
+            }
+
+            file.transferTo(destination.toFile());
 
             final ResumeFile resumeFile = new ResumeFile();
             resumeFile.setResume(resume);
             resumeFile.setFileName(fileName);
-            resumeFile.setFilePath(destination.getAbsolutePath());
+            resumeFile.setFilePath(destination.toString());
             resumeFile.setFileSize(file.getSize());
 
-            final String originalName = file.getOriginalFilename();
-            final String extension = (originalName != null && originalName.contains("."))
-                    ? originalName.substring(originalName.lastIndexOf(".") + 1).toUpperCase()
+            final String extension = safeOriginalName.contains(".")
+                    ? safeOriginalName.substring(safeOriginalName.lastIndexOf(".") + 1).toUpperCase()
                     : "UNKNOWN";
 
             resumeFile.setFileType(extension);
