@@ -68,7 +68,12 @@ public class JobController {
             @RequestParam(required = false) String sort,
             Model model
     ) {
-        logger.info("Searching jobs with filters: title={}, location={}, experience={}, company={}, jobType={}", title, location, experience, companyName, jobType);
+        String safeTitle = title != null ? title.replaceAll("[\\r\\n\\t]", "_") : "null";
+        String safeLocation = location != null ? location.replaceAll("[\\r\\n\\t]", "_") : "null";
+        String safeCompany = companyName != null ? companyName.replaceAll("[\\r\\n\\t]", "_") : "null";
+        String safeJobType = jobType != null ? jobType.replaceAll("[\\r\\n\\t]", "_") : "null";
+        logger.info("Searching jobs with filters: title={}, location={}, experience={}, company={}, jobType={}",
+                safeTitle, safeLocation, experience, safeCompany, safeJobType);
 
         List<JobDTO> jobs = new ArrayList<>(jobService.searchJobs(
                 title,
@@ -80,7 +85,8 @@ public class JobController {
                 jobType
         ));
         if (sort != null) {
-            logger.debug("Sorting jobs by {}", sort);
+            String safeSort = sort.replaceAll("[\\r\\n\\t]", "_");
+            logger.debug("Sorting jobs by {}", safeSort);
             switch (sort) {
                 case "company":
                     jobs.sort((a, b) -> a.getCompanyName().compareToIgnoreCase(b.getCompanyName()));
@@ -122,7 +128,8 @@ public class JobController {
     @GetMapping("/jobs/{userId}")
     @ResponseBody
     public ResponseEntity<List<JobDTO>> getEmployerJobs(@PathVariable Long userId, @RequestParam(required = false) String sort) {
-        logger.info("Fetching jobs for employer userId {} with sort {}", userId, sort);
+        String safeSort = sort != null ? sort.replaceAll("[\\r\\n\\t]", "_") : "null";
+        logger.info("Fetching jobs for employer userId {} with sort {}", userId, safeSort);
 
         return ResponseEntity.ok(jobService.getEmployerJobsSorted(userId, sort));
     }

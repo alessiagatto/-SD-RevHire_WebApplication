@@ -180,7 +180,9 @@ public class JobSeekerUIController {
             HttpSession session,
             Model model) {
 
-        logger.info("Searching jobs with filters: title={}, location={}", title, location);
+        String safeTitle = title != null ? title.replaceAll("[\\r\\n\\t]", "_") : "null";
+        String safeLocation = location != null ? location.replaceAll("[\\r\\n\\t]", "_") : "null";
+        logger.info("Searching jobs with filters: title={}, location={}", safeTitle, safeLocation);
 
         if (session.getAttribute("userId") == null) {
             logger.warn("Unauthorized job search access");
