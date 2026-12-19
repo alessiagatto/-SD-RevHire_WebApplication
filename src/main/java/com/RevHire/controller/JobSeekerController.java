@@ -1,5 +1,6 @@
 package com.RevHire.controller;
 
+import com.RevHire.dto.JobSeekerProfileRequestDTO;
 import com.RevHire.dto.ApplicationResponseDTO;
 import com.RevHire.dto.FavoriteJobDTO;
 import com.RevHire.dto.ResumeSaveDTO;
@@ -39,10 +40,21 @@ public class JobSeekerController {
     private final ResumeSkillRepository resumeSkillRepo;
 
     @PostMapping("/profile/{userId}")
-    public ResponseEntity<JobSeekerProfile> createProfile(@PathVariable Long userId, @RequestBody JobSeekerProfile profile) {
+    public ResponseEntity<JobSeekerProfile> createProfile(@PathVariable Long userId, @RequestBody JobSeekerProfileRequestDTO profileDTO) {
         logger.info("Creating profile for userId: {}", userId);
-
+        JobSeekerProfile profile = mapToEntity(profileDTO);
         return ResponseEntity.ok(jobSeekerService.createProfile(profile, userId));
+    }
+
+    private JobSeekerProfile mapToEntity(JobSeekerProfileRequestDTO dto) {
+        JobSeekerProfile profile = new JobSeekerProfile();
+        profile.setFullName(dto.getFullName());
+        profile.setPhone(dto.getPhone());
+        profile.setLocation(dto.getLocation());
+        profile.setCurrentEmploymentStatus(dto.getCurrentEmploymentStatus());
+        profile.setTotalExperience(dto.getTotalExperience());
+        profile.setProfileCompletion(dto.getProfileCompletion());
+        return profile;
     }
 
     @GetMapping("/profile/{userId}")
