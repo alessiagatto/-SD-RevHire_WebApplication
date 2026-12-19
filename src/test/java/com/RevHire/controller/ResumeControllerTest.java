@@ -1,5 +1,7 @@
 package com.RevHire.controller;
 
+import com.RevHire.dto.ResumeRequestDTO;
+import com.RevHire.dto.ResumeEducationRequestDTO;
 import com.RevHire.entity.*;
 import com.RevHire.repository.ResumeFileRepository;
 import com.RevHire.service.ResumeService;
@@ -47,11 +49,14 @@ class ResumeControllerTest {
 
     @Test
     void createResume_ShouldReturnSavedResume() throws Exception {
+        ResumeRequestDTO requestDTO = new ResumeRequestDTO();
+        requestDTO.setObjective("Professional Developer");
+
         when(resumeService.createResume(any(Resume.class))).thenReturn(mockResume);
 
         mockMvc.perform(post("/api/resume/create")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(mockResume)))
+                        .content(objectMapper.writeValueAsString(requestDTO)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.resumeId").value(1))
                 .andExpect(jsonPath("$.objective").value("Professional Developer"));
@@ -68,6 +73,9 @@ class ResumeControllerTest {
 
     @Test
     void addEducation_ShouldReturnSavedEducation() throws Exception {
+        ResumeEducationRequestDTO eduDTO = new ResumeEducationRequestDTO();
+        eduDTO.setInstitution("Revature University");
+
         ResumeEducation edu = new ResumeEducation();
         edu.setInstitution("Revature University");
 
@@ -75,7 +83,7 @@ class ResumeControllerTest {
 
         mockMvc.perform(post("/api/resume/education/add")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(edu)))
+                        .content(objectMapper.writeValueAsString(eduDTO)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.institution").value("Revature University"));
     }

@@ -1,5 +1,9 @@
 package com.RevHire.controller;
 
+import com.RevHire.dto.ResumeRequestDTO;
+import com.RevHire.dto.ResumeEducationRequestDTO;
+import com.RevHire.dto.ResumeExperienceRequestDTO;
+import com.RevHire.dto.ResumeSkillRequestDTO;
 import com.RevHire.entity.*;
 import com.RevHire.repository.ResumeFileRepository;
 import com.RevHire.service.ResumeService;
@@ -25,7 +29,7 @@ import org.apache.logging.log4j.Logger;
 
 @RestController
 @RequestMapping("/api/resume")
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = "http://localhost:8082")
 @RequiredArgsConstructor
 public class ResumeController {
 
@@ -36,14 +40,16 @@ public class ResumeController {
 
 
     @PostMapping("/create")
-    public ResponseEntity<Resume> createResume(@RequestBody Resume resume) {
+    public ResponseEntity<Resume> createResume(@RequestBody ResumeRequestDTO resumeDTO) {
         logger.info("Creating resume");
+        Resume resume = mapToResume(resumeDTO);
         return ResponseEntity.ok(resumeService.createResume(resume));
     }
 
     @PutMapping("/update/{resumeId}")
-    public ResponseEntity<Resume> updateResume(@PathVariable Long resumeId, @RequestBody Resume resume) {
+    public ResponseEntity<Resume> updateResume(@PathVariable Long resumeId, @RequestBody ResumeRequestDTO resumeDTO) {
         logger.info("Updating resume with id {}", resumeId);
+        Resume resume = mapToResume(resumeDTO);
         return ResponseEntity.ok(resumeService.updateResume(resumeId, resume));
     }
 
@@ -68,8 +74,9 @@ public class ResumeController {
     }
 
     @PostMapping("/education/add")
-    public ResponseEntity<ResumeEducation> addEducation(@RequestBody ResumeEducation education) {
+    public ResponseEntity<ResumeEducation> addEducation(@RequestBody ResumeEducationRequestDTO educationDTO) {
         logger.info("Adding education entry");
+        ResumeEducation education = mapToEducation(educationDTO);
         return ResponseEntity.ok(resumeService.addEducation(education));
     }
 
@@ -87,8 +94,9 @@ public class ResumeController {
     }
 
     @PostMapping("/experience/add")
-    public ResponseEntity<ResumeExperience> addExperience(@RequestBody ResumeExperience experience) {
+    public ResponseEntity<ResumeExperience> addExperience(@RequestBody ResumeExperienceRequestDTO experienceDTO) {
         logger.info("Adding experience entry");
+        ResumeExperience experience = mapToExperience(experienceDTO);
         return ResponseEntity.ok(resumeService.addExperience(experience));
     }
 
@@ -106,8 +114,9 @@ public class ResumeController {
     }
 
     @PostMapping("/skill/add")
-    public ResponseEntity<ResumeSkill> addSkill(@RequestBody ResumeSkill skill) {
+    public ResponseEntity<ResumeSkill> addSkill(@RequestBody ResumeSkillRequestDTO skillDTO) {
         logger.info("Adding skill");
+        ResumeSkill skill = mapToSkill(skillDTO);
         return ResponseEntity.ok(resumeService.addSkill(skill));
     }
 
@@ -254,5 +263,33 @@ public class ResumeController {
             logger.error("Error viewing file {}", fileId, e);
             throw new RuntimeException("Could not read file: " + e.getMessage());
         }
+    }
+    private Resume mapToResume(ResumeRequestDTO dto) {
+        Resume resume = new Resume();
+        resume.setObjective(dto.getObjective());
+        return resume;
+    }
+
+    private ResumeEducation mapToEducation(ResumeEducationRequestDTO dto) {
+        ResumeEducation education = new ResumeEducation();
+        education.setDegree(dto.getDegree());
+        education.setInstitution(dto.getInstitution());
+        education.setYearOfCompletion(dto.getYearOfCompletion());
+        return education;
+    }
+
+    private ResumeExperience mapToExperience(ResumeExperienceRequestDTO dto) {
+        ResumeExperience experience = new ResumeExperience();
+        experience.setCompanyName(dto.getCompanyName());
+        experience.setRole(dto.getRole());
+        experience.setYears(dto.getYears());
+        experience.setDescription(dto.getDescription());
+        return experience;
+    }
+
+    private ResumeSkill mapToSkill(ResumeSkillRequestDTO dto) {
+        ResumeSkill skill = new ResumeSkill();
+        skill.setSkillName(dto.getSkillName());
+        return skill;
     }
 }
