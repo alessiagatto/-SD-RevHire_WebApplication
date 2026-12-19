@@ -77,7 +77,8 @@ public class AuthController {
                         HttpSession session,
                         Model model) {
 
-        logger.info("Login attempt for email: {}", email);
+        String safeEmail = email != null ? email.replaceAll("[\n\r\t]", "_") : "null";
+        logger.info("Login attempt for email: {}", safeEmail);
 
         try {
             User user = authService.login(email, password);
@@ -97,7 +98,7 @@ public class AuthController {
 
             return "redirect:/";
         } catch (Exception e) {
-            logger.warn("Login failed for email: {}", email);
+            logger.warn("Login failed for email: {}", safeEmail);
 
             model.addAttribute("error", "Invalid email or password");
             model.addAttribute("email", email);
@@ -105,23 +106,24 @@ public class AuthController {
             return "auth/login";
         }
     }
-// Handle forgot-password
+    // Handle forgot-password
     @PostMapping("/forgot-password")
     public String resetPassword(@RequestParam String email,
                                 @RequestParam String answer,
                                 @RequestParam String newPassword,
                                 Model model) {
 
-        logger.info("Password reset attempt for email: {}", email);
+        String safeEmail = email != null ? email.replaceAll("[\n\r\t]", "_") : "null";
+        logger.info("Password reset attempt for email: {}", safeEmail);
         try {
             authService.resetPassword(email, answer, newPassword);
-            logger.info("Password reset successful for email: {}", email);
+            logger.info("Password reset successful for email: {}", safeEmail);
             model.addAttribute("success", "Password updated successfully");
 
             return "auth/login";
 
         } catch (Exception e) {
-            logger.error("Password reset failed for email: {}", email, e);
+            logger.error("Password reset failed for email: {}", safeEmail, e);
             model.addAttribute("error", e.getMessage());
             return "auth/forgotpassword";
         }
