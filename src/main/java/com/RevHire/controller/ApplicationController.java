@@ -123,7 +123,8 @@ public class ApplicationController {
     public ResponseEntity<String> updateStatus(@PathVariable Long id,
                                                @RequestParam String status) {
 
-        logger.info("Updating application status. applicationId: {}, status: {}", id, status);
+        String safeStatus = status != null ? status.replaceAll("[\n\r\t]", "_") : "null";
+        logger.info("Updating application status. applicationId: {}, status: {}", id, safeStatus);
 
         applicationService.updateStatus(id, status);
 
