@@ -37,7 +37,8 @@ public class JobServiceImpl implements JobService {
     @Override
     @Transactional
     public Job createJob(Job job, Long userId) {
-        logger.info("Creating job: {} for userId: {}", String.valueOf(job.getTitle()), userId);
+        String safeTitle = job.getTitle() != null ? job.getTitle().replaceAll("[\\r\\n\\t]", "_") : "null";
+        logger.info("Creating job: {} for userId: {}", safeTitle, userId);
 
         final EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -> {
             logger.error("Employer Profile not found for userId: {}", userId);
@@ -65,15 +66,17 @@ public class JobServiceImpl implements JobService {
 
     @Override
     public List<JobDTO> searchJobs(/*@ nullable @*/ String title,
-                                   /*@ nullable @*/ String location,
-                                   /*@ nullable @*/ Integer experience,
-                                   /*@ nullable @*/ String education,
-                                   /*@ nullable @*/ Double minSalary,
-                                   /*@ nullable @*/ Double maxSalary,
-                                   /*@ nullable @*/ String jobType) {
+            /*@ nullable @*/ String location,
+            /*@ nullable @*/ Integer experience,
+            /*@ nullable @*/ String education,
+            /*@ nullable @*/ Double minSalary,
+            /*@ nullable @*/ Double maxSalary,
+            /*@ nullable @*/ String jobType) {
 
+        String safeTitle = title != null ? title.replaceAll("[\\r\\n\\t]", "_") : "null";
+        String safeLocation = location != null ? location.replaceAll("[\\r\\n\\t]", "_") : "null";
         logger.info("Searching jobs with filters: title={}, location={}, experience={}",
-                String.valueOf(title), String.valueOf(location), String.valueOf(experience));
+                safeTitle, safeLocation, String.valueOf(experience));
 
         return jobRepository.advancedSearchDtos(
                 title,
@@ -149,7 +152,8 @@ public class JobServiceImpl implements JobService {
 
     @Override
     public List<JobDTO> getEmployerJobsSorted(Long userId, /*@ nullable @*/ String sort) {
-        logger.info("Fetching employer jobs sorted by: {} for userId: {}", sort, userId);
+        String safeSort = sort != null ? sort.replaceAll("[\\r\\n\\t]", "_") : "null";
+        logger.info("Fetching employer jobs sorted by: {} for userId: {}", safeSort, userId);
 
         final EmployerProfile employer = employerRepository.findByUserUserId(userId).orElseThrow(() -> {
             logger.error("Employer Profile not found for userId: {}", userId);

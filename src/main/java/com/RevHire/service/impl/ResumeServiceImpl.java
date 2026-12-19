@@ -209,8 +209,8 @@ public class ResumeServiceImpl implements ResumeService {
 
         resumeFile.setFileType(file.getContentType().contains("pdf") ? "PDF" : "DOCX");
         resumeFileRepo.save(resumeFile);
-        logger.info("Resume file uploaded successfully: {}", file.getOriginalFilename());
-    }
+        String safeLogFilename = safeOriginalName.replaceAll("[\\r\\n\\t]", "_");
+        logger.info("Resume file uploaded successfully: {}", safeLogFilename);    }
 
     @Override
     @Transactional

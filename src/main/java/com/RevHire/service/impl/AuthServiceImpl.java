@@ -42,12 +42,13 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public User login(String email, String password) {
-        logger.info("Login attempt for email: {}", email);
+        String safeEmail = email != null ? email.replaceAll("[\\r\\n\\t]", "_") : "null";
+        logger.info("Login attempt for email: {}", safeEmail);
 
         Optional<User> optionalUser = userRepository.findByEmail(email);
 
         if (optionalUser.isEmpty()) {
-            logger.warn("Login failed - User not found for email: {}", email);
+            logger.warn("Login failed - User not found for email: {}", safeEmail);
             throw new RuntimeException("Invalid credentials");
         }
 
@@ -56,24 +57,25 @@ public class AuthServiceImpl implements AuthService {
 
         if (storedPassword.startsWith("$2a") || storedPassword.startsWith("$2b")) {
             if (passwordEncoder.matches(password, storedPassword)) {
-                logger.info("Login successful (hashed) for email: {}", email);
+                logger.info("Login successful (hashed) for email: {}", safeEmail);
                 return user;
             }
         }
         else if (storedPassword.equals(password)) {
-            logger.warn("Plain text password detected for email: {}. Upgrading to hashed.", email);
+            logger.warn("Plain text password detected for email: {}. Upgrading to hashed.", safeEmail);
 
             String newHashedPassword = passwordEncoder.encode(password);
             user.setPasswordHash(newHashedPassword);
             userRepository.save(user);
 
-            logger.info("Password upgraded to BCrypt for email: {}", email);
+            logger.info("Password upgraded to BCrypt for email: {}", safeEmail);
             return user;
         }
 
-        logger.error("Login failed - Invalid password for email: {}", email);
+        logger.error("Login failed - Invalid password for email: {}", safeEmail);
         throw new RuntimeException("Invalid credentials");
     }
+
 
     /*@ also
       @ public behavior
@@ -87,22 +89,23 @@ public class AuthServiceImpl implements AuthService {
       @*/
     @Override
     public String resetPassword(String email, String securityAnswer, String newPassword) {
-        logger.info("Password reset attempt for email: {}", email);
+        String safeEmail = email != null ? email.replaceAll("[\\r\\n\\t]", "_") : "null";
+        logger.info("Password reset attempt for email: {}", safeEmail);
 
         User user = userRepository.findByEmail(email).orElseThrow(() -> {
-                    logger.error("Password reset failed - User not found: {}", email);
-                    return new RuntimeException("User not found");
-                });
+            logger.error("Password reset failed - User not found: {}", safeEmail);
+            return new RuntimeException("User not found");
+        });
 
         if(user.getSecurityAnswerHash().equals(securityAnswer)) {
             user.setPasswordHash(passwordEncoder.encode(newPassword));
             //@ assert user.getPasswordHash() != null && !user.getPasswordHash().equals(newPassword);
             userRepository.save(user);
-            logger.info("Password reset successful for user: {}", email);
+            logger.info("Password reset successful for user: {}", safeEmail);
             return "Password updated successfully";
         }
 
-        logger.warn("Password reset failed - Security answer incorrect for email: {}", email);
+        logger.warn("Password reset failed - Security answer incorrect for email: {}", safeEmail);
         throw new RuntimeException("Security answer incorrect");
     }
 

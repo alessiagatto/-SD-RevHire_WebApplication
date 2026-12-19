@@ -140,7 +140,8 @@ public class ApplicationServiceImpl implements ApplicationService {
 
     @Override
     public Application updateStatus(Long applicationId, String status) {
-        logger.info("Updating status for applicationId: {} to {}", applicationId, status);
+        String safeStatus = status != null ? status.replaceAll("[\\r\\n\\t]", "_") : "null";
+        logger.info("Updating status for applicationId: {} to {}", applicationId, safeStatus);
 
         Application app = applicationRepository.findById(applicationId).orElseThrow(() -> {
             logger.error("Application not found with id: {}", applicationId);
@@ -150,7 +151,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         List<String> validStatuses = List.of("APPLIED", "UNDER_REVIEW", "SHORTLISTED", "REJECTED", "WITHDRAWN");
 
         if(!validStatuses.contains(status)) {
-            logger.warn("Invalid status attempted: {}", status);
+            logger.warn("Invalid status attempted: {}", safeStatus);
             throw new RuntimeException("Invalid status value");
         }
 
