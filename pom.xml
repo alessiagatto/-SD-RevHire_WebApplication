@@ -27,6 +27,8 @@
 
         <jackson-bom.version>3.1.10</jackson-bom.version>
 
+        <glassfish-jaxb.version>4.0.10</glassfish-jaxb.version>
+
         <sonar.organization>alessiagatto</sonar.organization>
         <sonar.projectKey>alessiagatto_SD-RevHire_WebApplication</sonar.projectKey>
         <sonar.projectName>RevHire_WebApplication</sonar.projectName>
