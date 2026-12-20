@@ -18,8 +18,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
@@ -41,28 +41,28 @@ class JobSeekerUIControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private JobSeekerService jobSeekerService;
 
-    @MockBean
+    @MockitoBean
     private ResumeService resumeService;
 
-    @MockBean
+    @MockitoBean
     private ResumeRepository resumeRepo;
 
-    @MockBean
+    @MockitoBean
     private JobServiceImpl jobService;
 
-    @MockBean
+    @MockitoBean
     private ApplicationService applicationService;
 
-    @MockBean
+    @MockitoBean
     private UserRepository userRepository;
 
-    @MockBean
+    @MockitoBean
     private ResumeSkillRepository resumeSkillRepo;
 
-    @MockBean
+    @MockitoBean
     private JobSeekerProfileRepository profileRepo;
 
     private User user;

@@ -5,7 +5,7 @@ import com.RevHire.dto.JobDTO;
 import com.RevHire.entity.Job;
 import com.RevHire.entity.User;
 import com.RevHire.service.JobService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
