@@ -34,6 +34,7 @@ RevHire è un portale di ricerca del lavoro che mette in contatto **candidati** 
 - ✅ **Lab 5** – JML e OpenJML → [Verification.md](documentation/verification.md) 
 - ✅ **Lab 6** – Test di microbenchmarking → [benchmarking.md](documentation/benchmarking.md)
 - ✅ **Lab 7** – Security & Code Analysis → [Security.md](documentation/security.md)
+- ✅ **Lab 8** – Security & Quality → [Security_and_Quality.md](documentation/Security_and_Quality.md)
 
 
 ---
