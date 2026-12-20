@@ -5,12 +5,12 @@ import com.RevHire.entity.*;
 import com.RevHire.repository.*;
 import com.RevHire.service.JobSeekerService;
 import com.RevHire.service.impl.ApplicationServiceImpl;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
@@ -33,16 +33,16 @@ class JobSeekerControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean private JobSeekerService jobSeekerService;
-    @MockBean private ApplicationServiceImpl applicationService;
-    @MockBean private ResumeRepository resumeRepo;
-    @MockBean private FavoriteJobRepository favoriteJobRepo;
-    @MockBean private JobSeekerProfileRepository profileRepo;
-    @MockBean private ResumeEducationRepository educationRepo;
-    @MockBean private ResumeExperienceRepository experienceRepo;
-    @MockBean private ResumeCertificationRepository certificationRepo;
-    @MockBean private ResumeProjectRepository projectRepo;
-    @MockBean private ResumeSkillRepository resumeSkillRepo;
+    @MockitoBean private JobSeekerService jobSeekerService;
+    @MockitoBean private ApplicationServiceImpl applicationService;
+    @MockitoBean private ResumeRepository resumeRepo;
+    @MockitoBean private FavoriteJobRepository favoriteJobRepo;
+    @MockitoBean private JobSeekerProfileRepository profileRepo;
+    @MockitoBean private ResumeEducationRepository educationRepo;
+    @MockitoBean private ResumeExperienceRepository experienceRepo;
+    @MockitoBean private ResumeCertificationRepository certificationRepo;
+    @MockitoBean private ResumeProjectRepository projectRepo;
+    @MockitoBean private ResumeSkillRepository resumeSkillRepo;
 
     private JobSeekerProfile mockProfile;
 

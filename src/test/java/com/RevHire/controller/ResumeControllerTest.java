@@ -5,12 +5,12 @@ import com.RevHire.dto.ResumeEducationRequestDTO;
 import com.RevHire.entity.*;
 import com.RevHire.repository.ResumeFileRepository;
 import com.RevHire.service.ResumeService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
@@ -29,10 +29,10 @@ class ResumeControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private ResumeService resumeService;
 
-    @MockBean
+    @MockitoBean
     private ResumeFileRepository resumeFileRepo;
 
     @Autowired
