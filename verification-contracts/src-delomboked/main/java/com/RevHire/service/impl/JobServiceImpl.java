@@ -52,13 +52,17 @@ public class JobServiceImpl implements JobService {
     @Override
     public List<JobDTO> getAllOpenJobs() {
         logger.info("Fetching all OPEN jobs");
-        return jobRepository.findByStatus("OPEN").stream().map(job -> new JobDTO(job.getJobId(), job.getTitle(), job.getLocation(), job.getSalaryMin(), job.getSalaryMax(), job.getJobType(), job.getStatus(), job.getEmployer().getCompanyName())).collect(Collectors.toList());
+        return jobRepository.findByStatus("OPEN").stream().map(job -> {
+            return new JobDTO(job.getJobId(), job.getTitle(), job.getLocation(), job.getSalaryMin(), job.getSalaryMax(), job.getJobType(), job.getStatus(), job.getEmployer().getCompanyName());
+        }).collect(Collectors.toList());
     }
 
     @Override
     public List<JobDTO> searchJobs(/*@ nullable @*/ String title, /*@ nullable @*/ String location, /*@ nullable @*/ Integer experience, /*@ nullable @*/ String education, /*@ nullable @*/ Double minSalary, /*@ nullable @*/ Double maxSalary, /*@ nullable @*/ String jobType) {
-        logger.info("Searching jobs with filters: title={}, location={}, experience={}", title, location, experience);
-        return jobRepository.advancedSearch(title, location, experience, education, minSalary, maxSalary, jobType).stream().map(job -> new JobDTO(job.getJobId(), job.getTitle(), job.getLocation(), job.getSalaryMin(), job.getSalaryMax(), job.getJobType(), job.getStatus(), job.getEmployer().getCompanyName())).toList();
+        logger.info("Searching jobs with filters: title={}, location={}, experience={}", String.valueOf(title), String.valueOf(location), String.valueOf(experience));
+        return jobRepository.advancedSearch(title, location, experience, education, minSalary, maxSalary, jobType).stream().map(job -> {
+            return new JobDTO(job.getJobId(), job.getTitle(), job.getLocation(), job.getSalaryMin(), job.getSalaryMax(), job.getJobType(), job.getStatus(), job.getEmployer().getCompanyName());
+        }).toList();
     }
 
     /*@ also
@@ -119,7 +123,9 @@ public class JobServiceImpl implements JobService {
         } else {
             jobs = jobRepository.findByEmployerEmployerId(employer.getEmployerId());
         }
-        return jobs.stream().map(job -> new JobDTO(job.getJobId(), job.getTitle(), job.getLocation(), job.getSalaryMin(), job.getSalaryMax(), job.getJobType(), job.getStatus(), job.getEmployer().getCompanyName())).toList();
+        return jobs.stream().map(job -> {
+            return new JobDTO(job.getJobId(), job.getTitle(), job.getLocation(), job.getSalaryMin(), job.getSalaryMax(), job.getJobType(), job.getStatus(), job.getEmployer().getCompanyName());
+        }).toList();
     }
 
     @Override
@@ -172,7 +178,9 @@ public class JobServiceImpl implements JobService {
     public List<JobDTO> getRecommendedJobs(String skill) {
         logger.info("Fetching recommended jobs for skill: {}", skill);
         List<Job> jobs = jobRepository.findRecommendedJobs(skill);
-        return jobs.stream().map(job -> new JobDTO(job.getJobId(), job.getTitle(), job.getLocation(), job.getSalaryMin(), job.getSalaryMax(), job.getJobType(), job.getStatus(), job.getEmployer().getCompanyName())).toList();
+        return jobs.stream().map(job -> {
+            return new JobDTO(job.getJobId(), job.getTitle(), job.getLocation(), job.getSalaryMin(), job.getSalaryMax(), job.getJobType(), job.getStatus(), job.getEmployer().getCompanyName());
+        }).toList();
     }
 
     @java.lang.SuppressWarnings("all")

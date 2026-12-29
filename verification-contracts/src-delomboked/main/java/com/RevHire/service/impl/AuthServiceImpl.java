@@ -76,7 +76,8 @@ public class AuthServiceImpl implements AuthService {
             return new RuntimeException("User not found");
         });
         if (user.getSecurityAnswerHash().equals(securityAnswer)) {
-            user.setPasswordHash(newPassword);
+            user.setPasswordHash(passwordEncoder.encode(newPassword));
+            //@ assert user.getPasswordHash() != null && !user.getPasswordHash().equals(newPassword);
             userRepository.<User>save(user);
             logger.info("Password reset successful for user: {}", email);
             return "Password updated successfully";
@@ -100,12 +101,16 @@ public class AuthServiceImpl implements AuthService {
             logger.error("Password update failed - User not found: {}", userId);
             return new RuntimeException("User session expired or user not found");
         });
-        if (!user.getPasswordHash().equals(currentPassword)) {
+        String storedPassword = user.getPasswordHash();
+        boolean currentPasswordMatches = storedPassword.startsWith("$2a") || storedPassword.startsWith("$2b") || storedPassword.startsWith("$2y")
+            ? passwordEncoder.matches(currentPassword, storedPassword)
+            : storedPassword.equals(currentPassword);
+        if (!currentPasswordMatches) {
             logger.warn("Password update failed - Incorrect current password for userId: {}", userId);
             throw new RuntimeException("The current password you entered is incorrect");
         }
-        user.setPasswordHash(newPassword);
-        //@ assert user.getPasswordHash().equals(newPassword);
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        //@ assert user.getPasswordHash() != null && !user.getPasswordHash().equals(newPassword);
         userRepository.<User>save(user);
         logger.info("Password updated successfully for userId: {}", userId);
     }

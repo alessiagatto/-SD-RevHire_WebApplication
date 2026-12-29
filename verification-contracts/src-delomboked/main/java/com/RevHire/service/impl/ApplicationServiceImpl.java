@@ -86,7 +86,9 @@ public class ApplicationServiceImpl implements ApplicationService {
 
     public List<ApplicationResponseDTO> getApplicationsBySeeker(Long seekerId) {
         logger.info("Fetching applications for userId: {}", seekerId);
-        return applicationRepository.findBySeekerSeekerId(seekerId).stream().map(app -> new ApplicationResponseDTO(app.getApplicationId(), app.getSeeker().getFullName(), app.getSeeker().getUser().getEmail(), app.getJob().getTitle(), app.getStatus(), app.getAppliedDate())).toList();
+        return applicationRepository.findBySeekerSeekerId(seekerId).stream().map(app -> {
+            return new ApplicationResponseDTO(app.getApplicationId(), app.getSeeker().getFullName(), app.getSeeker().getUser().getEmail(), app.getJob().getTitle(), app.getStatus(), app.getAppliedDate());
+        }).toList();
     }
 
     /*@ also
@@ -138,7 +140,9 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Override
     public List<ApplicationResponseDTO> getApplicationsByJob(Long jobId) {
         logger.info("Fetching applications for jobId: {}", jobId);
-        return applicationRepository.findByJobJobId(jobId).stream().map(app -> new ApplicationResponseDTO(app.getApplicationId(), app.getSeeker().getFullName(), app.getSeeker().getUser().getEmail(), app.getJob().getTitle(), app.getStatus(), app.getAppliedDate())).toList();
+        return applicationRepository.findByJobJobId(jobId).stream().map(app -> {
+            return new ApplicationResponseDTO(app.getApplicationId(), app.getSeeker().getFullName(), app.getSeeker().getUser().getEmail(), app.getJob().getTitle(), app.getStatus(), app.getAppliedDate());
+        }).toList();
     }
 
     @Override
